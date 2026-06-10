@@ -1,0 +1,49 @@
+cff-version: 1.2.0
+message: "If you use CombPredict or this DoE framework, please cite the article and the software."
+title: "CombPredict: Model-Guided Design of Experiment for Drug Combination Screening"
+abstract: >-
+  A model-guided Design of Experiment (DoE) framework and web tool for drug combination
+  screening. It uses the DeepViability surrogate to predict viability surfaces, score wells,
+  select concentrations via six dose-selection algorithms, and generate plate layouts.
+type: software
+authors:
+  - given-names: Bahareh
+    family-names: Laribi
+    email: laribi@ualberta.ca
+    affiliation: "University of Alberta"
+    orcid: "[TODO]"
+  - given-names: Afsaneh
+    family-names: Lavasanifar
+    email: afsaneh@ualberta.ca
+    affiliation: "University of Alberta"
+    orcid: "[TODO]"
+  - given-names: "Majid H."
+    family-names: Mohajerani
+    email: majid.mohajerani@mcgill.ca
+    affiliation: "McGill University"
+    orcid: "[TODO]"
+  - given-names: Rashid
+    family-names: Mirzavand
+    email: mirzavan@ualberta.ca
+    affiliation: "University of Alberta"
+    orcid: "[TODO]"
+license: MIT
+repository-code: "[TODO: insert GitHub URL]"
+doi: "[TODO: insert Zenodo DOI]"
+keywords:
+  - drug combination screening
+  - design of experiment
+  - drug synergy prediction
+  - viability prediction
+  - preclinical oncology
+preferred-citation:
+  type: article
+  title: "Model-Guided Design of Experiment for Drug Combination Screening: From Predicted Viability Surfaces to Optimized Plate Layouts"
+  authors:
+    - {given-names: Bahareh, family-names: Laribi}
+    - {given-names: Afsaneh, family-names: Lavasanifar}
+    - {given-names: "Majid H.", family-names: Mohajerani}
+    - {given-names: Rashid, family-names: Mirzavand}
+  journal: "Journal of Cheminformatics"
+  year: 2026
+  doi: "[TODO: insert article DOI]"

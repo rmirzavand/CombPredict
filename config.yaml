@@ -1,0 +1,17 @@
+# 1: Original MTLSynergy, 2: MTLSynergy with ChemBERTa, 3: MTLSynergy with ChemBERTa and additional outputs, 4: MTLSynergy with ChemBERTa and drug concentrations viability preds
+model_version: 4
+model_path: "save/model/fold_0.pth"
+drugAE_path: "save/AutoEncoder/DrugAE_"
+cellAE_path: "save/AutoEncoder/CellLineAE_"
+chemberta_v4_path: "save/model/fold_0_chemberta.pth"
+cellAE_v4_path: "save/model/fold_0_cellLineAE.pth"
+model_v1_path: "save/fold_0.pth"
+model_v2_path: "save/chp2/fold_0.pth"
+model_v3_path: "save/chp3/fold_0.pth"
+# DeepViability ensemble normalization constants (see MODEL_CARD.md)
+viability_mean: 0.8093590938007934
+viability_std:  0.2833376605816117
+conc_row_mean: -6.684833699284862
+conc_row_std:   1.4511271191680821
+conc_col_mean: -6.5907407633068615
+conc_col_std:   1.3426503384743953

@@ -1,0 +1,25 @@
+# Model weights and large feature data (download from Zenodo into save/ and data/)
+save/
+*.pth
+data/CCLE_*.csv
+data/cell_line_features.csv
+data/drugs.csv
+data/*.pt
+data/*.zip
+out/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.venv*/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# logs / scratch
+*.log

@@ -1,0 +1,22 @@
+{
+  "title": "CombPredict: Model-Guided Design of Experiment for Drug Combination Screening",
+  "description": "A model-guided Design of Experiment (DoE) framework and web tool for drug combination screening, built on the DeepViability surrogate. Predicts viability surfaces, scores wells on five criteria, selects concentrations via six dose-selection algorithms, allocates replicates, and generates plate layouts. Includes the four-replicate FaDu pyronaridine + oxaliplatin validation data and analysis scripts that regenerate every figure and table in the manuscript.",
+  "license": "MIT",
+  "upload_type": "software",
+  "creators": [
+    {"name": "Laribi, Bahareh", "affiliation": "University of Alberta", "orcid": "[TODO]"},
+    {"name": "Lavasanifar, Afsaneh", "affiliation": "University of Alberta", "orcid": "[TODO]"},
+    {"name": "Mohajerani, Majid H.", "affiliation": "McGill University", "orcid": "[TODO]"},
+    {"name": "Mirzavand, Rashid", "affiliation": "University of Alberta", "orcid": "[TODO]"}
+  ],
+  "keywords": [
+    "drug combination screening",
+    "design of experiment",
+    "drug synergy prediction",
+    "viability prediction",
+    "preclinical oncology",
+    "CombPredict",
+    "DeepViability"
+  ],
+  "access_right": "open"
+}

@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CombPredict</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--card:rgba(15,23,42,0.65);--bdr:rgba(148,163,184,0.1);--cyan:#22d3ee;--cyanD:rgba(34,211,238,0.12);--purple:#a78bfa;--green:#4ade80;--red:#fb7185;--yellow:#facc15;--blue:#60a5fa;--orange:#f97316;--txt:#e2e8f0;--txtM:#94a3b8;--txtD:#64748b;--txtK:#475569}
+body{font-family:'DM Sans',sans-serif;background:linear-gradient(145deg,#020617,#0a1628 40%,#0f172a);color:var(--txt);min-height:100vh}
+.mono{font-family:'JetBrains Mono',monospace}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:rgba(148,163,184,0.12);border-radius:3px}
+.header{padding:14px 24px;border-bottom:1px solid var(--bdr);background:rgba(2,6,23,0.85);backdrop-filter:blur(16px);position:sticky;top:0;z-index:100}
+.header-top{display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px rgba(34,211,238,0.2)}
+.logo h1{font-size:17px;font-weight:800;letter-spacing:-0.5px;background:linear-gradient(135deg,#e2e8f0,#94a3b8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo small{font-size:10px;color:var(--txtK);display:block}
+.status{font-size:11px;color:var(--txtD);display:flex;align-items:center;gap:6px}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.dot-g{background:var(--green);box-shadow:0 0 6px rgba(74,222,128,0.5)}.dot-r{background:var(--red);box-shadow:0 0 6px rgba(251,113,133,0.5)}
+.mtabs{display:flex;gap:2px;margin-top:10px}
+.mtab{padding:9px 22px;border:none;border-radius:7px 7px 0 0;cursor:pointer;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;background:transparent;color:var(--txtD);border-bottom:2px solid transparent;transition:all 0.2s}
+.mtab.on{background:var(--cyanD);color:var(--cyan);border-bottom-color:var(--cyan)}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 24px}
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:16px;backdrop-filter:blur(8px);margin-bottom:14px}
+.stitle{font-size:13px;font-weight:700;color:var(--txt);margin-bottom:10px;display:flex;align-items:center;gap:7px}.stitle span{color:var(--cyan)}
+label.lbl{font-size:10px;font-weight:600;color:var(--txtM);letter-spacing:0.5px;text-transform:uppercase;display:block;margin-bottom:3px}
+select.fld,input.fld{width:100%;padding:8px 11px;background:rgba(15,23,42,0.8);border:1px solid rgba(148,163,184,0.12);border-radius:6px;color:var(--txt);font-size:13px;outline:none;font-family:'DM Sans',sans-serif}
+input.fld:focus{border-color:rgba(34,211,238,0.4)}input.fld.mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+select.fld{cursor:pointer;appearance:none}
+.btn{padding:8px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;display:inline-flex;align-items:center;gap:6px;transition:all 0.15s}
+.btn-p{background:linear-gradient(135deg,#0891b2,#06b6d4);color:#fff}
+.btn-s{background:rgba(148,163,184,0.06);color:var(--txtM);border:1px solid rgba(148,163,184,0.12)}
+.btn-sm{padding:4px 9px;font-size:10px;border-radius:4px}
+.btn:disabled{opacity:0.3;cursor:not-allowed}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.flex{display:flex}.gap-8{gap:8px}.gap-12{gap:12px}.aie{align-items:flex-end}.aic{align-items:center}
+.mt-6{margin-top:6px}.mt-10{margin-top:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,0.2);border-top:2px solid #fff;border-radius:50%;animation:spin 0.7s linear infinite}
+.hmg{display:grid;gap:1px;margin-top:6px}
+.hmc{aspect-ratio:1;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:clamp(8px,1.8vw,13px);font-weight:600;font-family:'JetBrains Mono',monospace;cursor:default;transition:transform 0.1s;min-width:0}
+.hmc:hover{transform:scale(1.1);z-index:2}
+.hml{font-size:clamp(7px,1.4vw,11px);color:var(--txtD);text-align:center;font-family:'JetBrains Mono',monospace;display:flex;align-items:center;justify-content:center;min-width:0;word-break:break-all}
+.dtbl{width:100%;border-collapse:separate;border-spacing:0;font-size:11px}
+.dtbl th{padding:6px 8px;text-align:left;color:var(--txtD);font-weight:600;font-size:9px;text-transform:uppercase;border-bottom:1px solid var(--bdr)}
+.dtbl td{padding:6px 8px;border-bottom:1px solid rgba(148,163,184,0.04)}
+.ctag{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;font-size:9px;font-family:'JetBrains Mono',monospace;background:rgba(148,163,184,0.06);color:var(--txtM);margin:2px}
+.ctag.zero{background:rgba(250,204,21,0.1);color:var(--yellow)}
+.mlbl{font-size:10px;color:var(--txtD);font-weight:600;text-transform:uppercase;margin-bottom:3px;letter-spacing:0.3px}
+.mtbs{display:flex;gap:2px;background:rgba(15,23,42,0.5);border-radius:6px;padding:2px;margin-bottom:8px}
+.mtb{flex:1;padding:5px 0;border:none;border-radius:4px;cursor:pointer;font-size:10px;font-weight:600;font-family:'DM Sans',sans-serif;color:var(--txtD);background:transparent;transition:all 0.15s;text-align:center}
+.mtb.on{background:var(--cyanD);color:var(--cyan)}
+.chk{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;color:var(--txtM);user-select:none}
+.chk input{accent-color:var(--cyan);width:14px;height:14px}
+/* Tooltip */
+.tip{position:relative;display:inline-flex;align-items:center}
+.tip::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);background:#0f1e35;color:var(--txt);font-size:11px;font-weight:400;line-height:1.5;padding:8px 11px;border-radius:7px;border:1px solid rgba(148,163,184,0.15);white-space:normal;width:240px;pointer-events:none;opacity:0;transition:opacity 0.15s;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,0.5);font-family:'DM Sans',sans-serif}
+.tip::before{content:'';position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#0f1e35;pointer-events:none;opacity:0;transition:opacity 0.15s;z-index:201}
+.tip:hover::after,.tip:hover::before{opacity:1}
+canvas{border-radius:7px;background:rgba(15,23,42,0.4);border:1px solid var(--bdr)}
+.footer{padding:12px 24px;border-top:1px solid rgba(148,163,184,0.06);text-align:center;font-size:10px;color:#334155}
+.dz{border:2px dashed rgba(148,163,184,0.2);border-radius:10px;padding:30px;text-align:center;cursor:pointer;transition:all 0.2s}
+.dz:hover,.dz.dov{border-color:var(--cyan);background:rgba(34,211,238,0.03)}
+.tc{display:none}.tc.on{display:block}
+.swap-btn{background:rgba(167,139,250,0.1);color:var(--purple);border:1px solid rgba(167,139,250,0.2);padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:600;font-family:'DM Sans',sans-serif}
+.swap-btn:hover{background:rgba(167,139,250,0.2)}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-top">
+    <div class="logo"><div class="logo-icon"><svg viewBox="0 0 120 120" width="36" height="36" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="lgo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#059669"/><stop offset="100%" stop-color="#0891b2"/></linearGradient></defs><rect width="120" height="120" rx="24" fill="url(#lgo)"/><g transform="translate(18,16)" opacity="0.25"><rect x="0" y="0" width="10" height="10" rx="2" fill="#fff"/><rect x="13" y="0" width="10" height="10" rx="2" fill="#fff"/><rect x="26" y="0" width="10" height="10" rx="2" fill="#fff"/><rect x="0" y="13" width="10" height="10" rx="2" fill="#fff"/><rect x="13" y="13" width="10" height="10" rx="2" fill="#fff"/><rect x="26" y="13" width="10" height="10" rx="2" fill="#fff"/><rect x="0" y="26" width="10" height="10" rx="2" fill="#fff"/><rect x="13" y="26" width="10" height="10" rx="2" fill="#fff"/><rect x="26" y="26" width="10" height="10" rx="2" fill="#fff"/></g><text x="62" y="66" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-size="40" font-weight="800" fill="#fff" letter-spacing="-3">CP</text><path d="M20 78 Q28 78 34 79 Q42 82 48 88 Q54 98 60 104 Q66 108 78 108 Q88 108 100 108" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/><line x1="54" y1="74" x2="54" y2="110" stroke="rgba(250,204,21,0.4)" stroke-width="0.7" stroke-dasharray="2 2"/><circle cx="54" cy="94" r="2.5" fill="#facc15"/></svg></div><div><h1>CombPredict</h1><small>Drug Combination Response Prediction</small></div></div>
+    <div class="status" id="sts"><span class="dot dot-r"></span> Connecting...</div>
+  </div>
+  <div class="mtabs">
+    <button class="mtab on" data-t="sim" title="Predict drug combination viability using ViabNet across a concentration grid">&#9878; Simulation</button>
+    <button class="mtab" data-t="exp" title="Upload experimental data and compare against ViabNet predictions">&#9874; Experimental Comparison</button>
+    <button class="mtab" data-t="doe" title="Design optimal plate layouts using multiple algorithms and objectives">&#9881; Design of Experiment</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ===== SIMULATION TAB ===== -->
+<div class="tc on" id="t-sim">
+  <div class="card" id="sim-setup">
+    <div class="stitle"><span>&#9878;</span> Setup</div>
+    <div class="g3">
+      <div><label class="lbl" title="First drug in the combination pair">Drug 1</label><input class="fld" id="sd1" list="sdl1" placeholder="Search drugs..." title="Type to search available drugs from the ALMANAC/NCI database"><datalist id="sdl1"></datalist></div>
+      <div><label class="lbl" title="Second drug in the combination pair">Drug 2</label><input class="fld" id="sd2" list="sdl2" placeholder="Search drugs..." title="Type to search available drugs from the ALMANAC/NCI database"><datalist id="sdl2"></datalist></div>
+      <div><label class="lbl" title="Cancer cell line to predict viability on">Cell Line</label><input class="fld" id="scl" list="scll" placeholder="e.g. FaDu, A549..." title="Type to search available cell lines from CCLE/NCI-60"><datalist id="scll"></datalist></div>
+    </div>
+  </div>
+  <div class="card"><div class="stitle"><span>&#9881;</span> Concentrations</div><div class="g2" style="gap:18px" id="s-cpan"></div>
+    <div style="margin-top:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <button class="btn btn-p" id="s-run" disabled title="Run ViabNet prediction across the full concentration grid">&#9654; Run</button>
+      <div class="flex aic gap-8"><span style="font-size:11px;color:var(--txtD);font-weight:600">Compare:</span><label class="chk"><input type="checkbox" id="sc1"> <span class="tip" data-tip="MorganMTL: Morgan fingerprints + descriptor autoencoders for drug encoding. Predicts Loewe synergy and drug sensitivity (RI) via multi-task learning.">MorganMTL</span></label><label class="chk"><input type="checkbox" id="sc2"> <span class="tip" data-tip="BERTaSyn: Uses ChemBERTa-77M-MLM for drug encoding. Outputs Loewe, Bliss, HSA, ZIP, RI and IC50. Language model encoder anchored to synergy prediction.">BERTaSyn</span></label><label class="chk"><input type="checkbox" id="sc3"> <span class="tip" data-tip="BERTaSyn-A: Same architecture as BERTaSyn, trained on NCI-ALMANAC + O'Neill datasets. The -A suffix marks the expanded training data; model structure is unchanged.">BERTaSyn-A</span></label></div>
+      <span id="s-st" style="font-size:11px;color:var(--txtD)"></span>
+    </div>
+  </div>
+  <div id="s-res" style="display:none"></div>
+</div>
+
+<!-- ===== EXPERIMENTAL TAB ===== -->
+<div class="tc" id="t-exp">
+  <div class="card">
+    <div class="stitle"><span>&#9874;</span> Upload Experimental Data</div>
+    <p style="font-size:11px;color:var(--txtM);margin-bottom:12px">Upload a CSV/Excel with viability matrix. Drug 1 concs in first column, Drug 2 concs in first row, viability (%) in body. Metadata rows below: Compound 1/2, Cell line, Unit 1/2, Title.</p>
+    <div class="dz" id="dz"><div style="font-size:28px;color:var(--txtK);margin-bottom:6px">&#128196;</div><div style="font-size:13px;color:var(--txtM);font-weight:600">Drop file here or click to browse</div><div style="font-size:10px;color:var(--txtD);margin-top:3px">.csv .xlsx .xls</div><input type="file" id="fi" accept=".csv,.xlsx,.xls" style="display:none"></div>
+  </div>
+  <!-- After file loaded: show parsed matrix + editable setup -->
+  <div id="exp-loaded" style="display:none">
+    <div class="card"><div class="stitle"><span>&#9632;</span> Loaded Experimental Matrix</div><div id="exp-info" style="margin-bottom:8px"></div><div style="display:grid;grid-template-columns:auto 280px;gap:24px;align-items:start"><div><div style="text-align:center;font-size:10px;color:var(--txtM);margin-bottom:4px" id="exp-hm-d2lbl"></div><div id="exp-hm-wrap"></div><div style="text-align:center;font-size:10px;color:var(--txtM);margin-top:3px" id="exp-hm-d1lbl"></div></div><div id="exp-params-wrap" style="min-width:220px"></div></div></div>
+    <div class="card">
+      <div class="stitle"><span>&#9878;</span> Simulation Setup (review &amp; edit)</div>
+      <div class="g3">
+        <div><label class="lbl">Drug 1</label><input class="fld" id="ed1" list="sdl1" placeholder="Drug 1 name"><datalist id="edl1"></datalist></div>
+        <div><label class="lbl">Drug 2</label><input class="fld" id="ed2" list="sdl2" placeholder="Drug 2 name"><datalist id="edl2"></datalist></div>
+        <div><label class="lbl">Cell Line</label><input class="fld" id="ecl" list="scll" placeholder="Cell line"></div>
+      </div>
+      <div class="g2 mt-10">
+        <div><label class="lbl">Drug 1 Concentrations (M, from file)</label><div id="ec1prev" style="min-height:20px"></div></div>
+        <div><label class="lbl">Drug 2 Concentrations (M, from file)</label><div id="ec2prev" style="min-height:20px"></div></div>
+      </div>
+      <div style="margin-top:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <button class="btn btn-p" id="e-run" disabled>&#9654; Run Simulation &amp; Compare</button>
+        <div class="flex aic gap-8"><span style="font-size:11px;color:var(--txtD);font-weight:600">Also run:</span><label class="chk"><input type="checkbox" id="ec1"> <span class="tip" data-tip="MorganMTL: Morgan fingerprints + descriptor autoencoders for drug encoding. Predicts Loewe synergy and drug sensitivity (RI) via multi-task learning.">MorganMTL</span></label><label class="chk"><input type="checkbox" id="ec2"> <span class="tip" data-tip="BERTaSyn: Uses ChemBERTa-77M-MLM for drug encoding. Outputs Loewe, Bliss, HSA, ZIP, RI and IC50. Language model encoder anchored to synergy prediction.">BERTaSyn</span></label><label class="chk"><input type="checkbox" id="ec3"> <span class="tip" data-tip="BERTaSyn-A: Same architecture as BERTaSyn, trained on NCI-ALMANAC + O'Neill datasets. The -A suffix marks the expanded training data; model structure is unchanged.">BERTaSyn-A</span></label></div>
+        <span id="e-st" style="font-size:11px;color:var(--txtD)"></span>
+      </div>
+    </div>
+    <div id="e-res" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ===== DESIGN OF EXPERIMENT TAB ===== -->
+<div class="tc" id="t-doe">
+  <div class="card">
+    <div class="stitle"><span>&#9881;</span> Design of Experiment</div>
+    <p style="font-size:11px;color:var(--txtM);margin-bottom:12px">Select two drugs, a cell line, and plate dimensions. The ViabNet model predicts a fine-grained viability surface and selects optimal doses that maximize information about synergy, allocating replicates where uncertainty or synergy is highest.</p>
+    <div class="g3">
+      <div><label class="lbl" title="First drug in the combination">Drug 1</label><input class="fld" id="dd1" list="sdl1" placeholder="Search drugs..." title="Type to search available drugs"></div>
+      <div><label class="lbl" title="Second drug in the combination">Drug 2</label><input class="fld" id="dd2" list="sdl2" placeholder="Search drugs..." title="Type to search available drugs"></div>
+      <div><label class="lbl" title="Cancer cell line for viability prediction">Cell Line</label><input class="fld" id="dcl" list="scll" placeholder="e.g. FaDu, A549..." title="Type to search available cell lines"></div>
+    </div>
+    <div class="g2 mt-10" style="gap:18px">
+      <div>
+        <label class="lbl" title="Concentration search space for Drug 1 in molar (M). The algorithm explores doses within this range.">Drug 1 Dose Range (M)</label>
+        <div class="flex gap-8 aie">
+          <div style="flex:1"><label class="lbl" style="font-size:8px">Min</label><input class="fld mono" id="dr1lo" value="1e-9" title="Lowest Drug 1 concentration to consider (e.g., 1e-9 = 1 nM)"></div>
+          <div style="flex:1"><label class="lbl" style="font-size:8px">Max</label><input class="fld mono" id="dr1hi" value="1e-4" title="Highest Drug 1 concentration to consider (e.g., 1e-4 = 100 uM)"></div>
+        </div>
+      </div>
+      <div>
+        <label class="lbl" title="Concentration search space for Drug 2 in molar (M). The algorithm explores doses within this range.">Drug 2 Dose Range (M)</label>
+        <div class="flex gap-8 aie">
+          <div style="flex:1"><label class="lbl" style="font-size:8px">Min</label><input class="fld mono" id="dr2lo" value="1e-9" title="Lowest Drug 2 concentration to consider"></div>
+          <div style="flex:1"><label class="lbl" style="font-size:8px">Max</label><input class="fld mono" id="dr2hi" value="1e-4" title="Highest Drug 2 concentration to consider"></div>
+        </div>
+      </div>
+    </div>
+    <div class="g3 mt-10">
+      <div>
+        <label class="lbl" title="Physical plate dimensions. Common sizes: 96-well (12x8), 384-well (24x16), 48-well (8x6)">Plate Size</label>
+        <div class="flex gap-8 aie">
+          <div style="flex:1"><label class="lbl" style="font-size:8px">Cols</label><input class="fld mono" id="dpcols" value="12" type="number" min="3" max="48" title="Number of columns (Drug 2 doses + controls)"></div>
+          <div style="flex:.3;text-align:center;color:var(--txtD);font-weight:700">&times;</div>
+          <div style="flex:1"><label class="lbl" style="font-size:8px">Rows</label><input class="fld mono" id="dprows" value="8" type="number" min="3" max="32" title="Number of rows (Drug 1 doses + controls)"></div>
+          <div style="flex:.6"><span class="mono" style="font-size:11px;color:var(--txtM)" id="dwell">= 96 wells</span></div>
+        </div>
+      </div>
+      <div>
+        <label class="lbl" title="Expected measurement noise (CV%). Higher tolerance allocates more replicates to high-value wells to compensate for noise.">Measurement Tolerance (%)</label>
+        <input class="fld mono" id="dtol" value="10" type="number" min="1" max="50" step="1" title="Coefficient of variation of your assay (e.g., 10% for standard viability assays)">
+        <div style="font-size:8px;color:var(--txtD);margin-top:2px">Noise level — drives replicate allocation</div>
+      </div>
+      <div>
+        <label class="lbl" title="Reserve wells for monotherapy (single-drug) and vehicle (no-drug) controls. Auto reserves 1 row for Drug 2 mono, 1 column for Drug 1 mono, and 2 blank wells.">Control Wells</label>
+        <select class="fld" id="dctrl" title="Auto: 1 row monotherapy + 1 col monotherapy + 2 blanks. None: all wells used for combinations.">
+          <option value="auto">Auto (mono + blanks)</option>
+          <option value="none">None</option>
+        </select>
+      </div>
+    </div>
+    <div class="g2 mt-10" style="gap:18px">
+      <div>
+        <label class="lbl" title="How candidate doses are distributed across the concentration range. This affects the fine grid used for model prediction, not just the final selected doses.">Dose Spacing</label>
+        <select class="fld" id="dspacing" title="Choose how concentrations are spaced across the dose range" onchange="document.getElementById('dil-wrap').style.display=this.value==='serial'?'flex':'none'">
+          <option value="log" title="Equal spacing on log10 scale — standard in pharmacology">Logarithmic (log10)</option>
+          <option value="linear" title="Equal spacing on linear scale — denser at high concentrations">Linear</option>
+          <option value="serial" title="Start from max and divide by custom ratio each step">Serial Dilution (custom ratio)</option>
+          <option value="serial2" title="Half concentration each step: 100, 50, 25, 12.5...">Serial Dilution 1:2</option>
+          <option value="serial3" title="Third concentration each step: 100, 33.3, 11.1, 3.7...">Serial Dilution 1:3</option>
+          <option value="serial10" title="Decade dilution: 100, 10, 1, 0.1...">Serial Dilution 1:10</option>
+          <option value="sqrt" title="Square-root scaling — denser at low concentrations than log">Square-root</option>
+          <option value="fibonacci" title="Fibonacci-indexed log spacing — non-uniform with natural clustering">Fibonacci</option>
+        </select>
+        <div class="flex gap-8 aie mt-6" id="dil-wrap" style="display:none">
+          <div style="flex:1"><label class="lbl" style="font-size:8px">Dilution Ratio (1:N)</label><input class="fld mono" id="ddilr" value="3" type="number" min="1.5" max="100" step="0.5"></div>
+        </div>
+      </div>
+      <div>
+        <label class="lbl" title="Algorithms determine HOW doses are selected. Model-aware algorithms use ViabNet predictions; space-filling algorithms distribute doses without model input. Select multiple to compare.">Algorithms (select one or more)</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:4px">
+          <label class="chk"><input type="checkbox" id="dalg-model_guided" checked> <span class="tip" data-tip="Space-filling + Model-guided hybrid: uses ViabNet predictions to score a fine grid, then greedily selects doses that maximize the objective while maintaining spacing. Practical default.">Model-guided Hybrid</span></label>
+          <label class="chk"><input type="checkbox" id="dalg-bayesian"> <span class="tip" data-tip="Bayesian Optimal: iterative acquisition (UCB-like) with pseudo-posterior updates. Selects 2-D points that balance exploitation of high-score regions with exploration of uncertain areas. Best theoretical fit.">Bayesian Optimal</span></label>
+          <label class="chk"><input type="checkbox" id="dalg-lhs"> <span class="tip" data-tip="Latin Hypercube Sampling: stratified random sampling ensuring each dose level appears exactly once per stratum. Model-agnostic, purely space-filling. Simple and reproducible.">Latin Hypercube</span></label>
+          <label class="chk"><input type="checkbox" id="dalg-uniform"> <span class="tip" data-tip="Uniform Grid: evenly-spaced doses across the full range. Simplest approach — no model guidance. Good baseline for comparison.">Uniform Grid</span></label>
+          <label class="chk"><input type="checkbox" id="dalg-sobol"> <span class="tip" data-tip="Sobol Quasi-random Sequence: low-discrepancy space-filling that covers the dose space more uniformly than random sampling. Better than LHS for high-dimensional coverage.">Sobol Sequence</span></label>
+          <label class="chk"><input type="checkbox" id="dalg-minimax"> <span class="tip" data-tip="Minimax: selects doses to minimize worst-case prediction uncertainty. Greedy maximin distance with uncertainty weighting. Best for reducing blind spots.">Minimax</span></label>
+          <label class="chk"><input type="checkbox" id="dalg-imse_gp"> <span class="tip" data-tip="Integrated-variance (GP): reconstruction-optimal selector. Greedily chooses dose levels that minimize the expected interpolation error of a Gaussian process fit to the resulting grid (Active-Learning-Cohn criterion), with optional curvature weighting. Best for surface reconstruction at intermediate budgets.">Integrated-variance (GP)</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="mt-10">
+      <label class="lbl" title="Objectives determine WHAT the scoring function optimizes for. Each objective weights synergy, surface coverage, uncertainty, cytotoxicity, and Fisher information differently. Select multiple to compare.">Objectives (select one or more)</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px;margin-top:4px">
+        <label class="chk"><input type="checkbox" id="dobj-balanced" checked> <span class="tip" data-tip="Balanced weighting of synergy, surface coverage, and uncertainty. Recommended default for general-purpose DOE.">Balanced</span></label>
+        <label class="chk"><input type="checkbox" id="dobj-synergy"> <span class="tip" data-tip="Maximize synergy discovery: concentrates wells where Bliss excess is highest. Best for finding the synergy peak.">Synergy Discovery</span></label>
+        <label class="chk"><input type="checkbox" id="dobj-surface"> <span class="tip" data-tip="Map full surface: prioritizes gradient-rich regions for complete surface characterization.">Surface Mapping</span></label>
+        <label class="chk"><input type="checkbox" id="dobj-uncertainty"> <span class="tip" data-tip="Uncertainty reduction: focuses on regions where the model is least confident. Maximizes information gain.">Uncertainty Reduction</span></label>
+        <label class="chk"><input type="checkbox" id="dobj-maxkill"> <span class="tip" data-tip="Maximum kill: concentrates wells near predicted lowest viability. Best for finding most cytotoxic combinations.">Max Kill</span></label>
+        <label class="chk"><input type="checkbox" id="dobj-doptimal"> <span class="tip" data-tip="D-optimal: maximizes Fisher information (gradient/variance ratio). Classical optimal experimental design criterion.">D-optimal</span></label>
+      </div>
+      <div style="font-size:8px;color:var(--txtD);margin-top:4px">Objectives only affect the saliency-based algorithms (Bayesian, Model-guided, Minimax). Space-filling algorithms (LHS, Uniform, Sobol) and the Integrated-variance (GP) selector ignore objectives.</div>
+    </div>
+    <div style="margin-top:12px">
+      <button class="btn btn-p" id="d-run" disabled title="Run ViabNet on a fine grid, then apply each selected algorithm × objective to generate plate designs">&#9881; Generate Design</button>
+    </div>
+    <span id="d-st" style="font-size:11px;color:var(--txtD);display:block;margin-top:6px"></span>
+  </div>
+  <div id="d-res" style="display:none"></div>
+</div>
+
+</div>
+<div class="footer">CombPredict | University of Alberta, Intelligent Wireless Technology Group</div>
+
+<script>
+const A='';let drugs=[],cells=[];let cM={c1:'log',c2:'log'},cC={c1:[],c2:[]};let expD=null;
+
+// ================================================================ INIT
+async function init(){
+  try{const h=await(await fetch(A+'/api/health')).json();$('sts').innerHTML=`<span class="dot dot-g"></span> Online (${h.device})`}catch{$('sts').innerHTML='<span class="dot dot-r"></span> Offline'}
+  try{drugs=await(await fetch(A+'/api/drugs')).json();drugs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));const o=drugs.map(d=>`<option value="${E(d.name)}">`).join('');for(const id of['sdl1','sdl2','edl1','edl2'])$(id).innerHTML=o}catch(e){console.error(e)}
+  try{cells=await(await fetch(A+'/api/cell_lines')).json();cells.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));$('scll').innerHTML=cells.map(c=>`<option value="${E(c.name)}">`).join('')}catch(e){console.error(e)}
+  buildCP('s-cpan');events();doeEvents();uP('c1');uP('c2');sCR();
+}
+function $(id){return document.getElementById(id)}
+function E(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+// ================================================================ TABS
+document.querySelectorAll('.mtab').forEach(t=>{t.onclick=()=>{document.querySelectorAll('.mtab').forEach(x=>x.classList.remove('on'));t.classList.add('on');document.querySelectorAll('.tc').forEach(x=>x.classList.remove('on'));$('t-'+t.dataset.t).classList.add('on')}});
+
+// ================================================================ CONC PANELS
+function buildCP(id){
+  const el=$(id);let h='';
+  for(const p of['c1','c2']){const L=p==='c1'?'Drug 1':'Drug 2';
+    h+=`<div><label class="lbl">${L} Conc. (M)</label><div class="mtbs">${['Log','Linear','Dilution','Custom'].map((m,i)=>`<button class="mtb ${i===0?'on':''}" data-m="${['log','linear','dilution','custom'][i]}" data-p="${p}">${m}</button>`).join('')}</div>
+    <div id="${p}-au" class="flex gap-8 aie"><div style="flex:1"><label class="lbl" style="font-size:8px">Start</label><input class="fld mono" id="${p}s" value="1e-9"></div><div style="flex:1"><label class="lbl" style="font-size:8px">End</label><input class="fld mono" id="${p}e" value="1e-4"></div><div style="flex:.5"><label class="lbl" style="font-size:8px">Steps</label><input class="fld mono" id="${p}n" value="6" type="number" min="2" max="15"></div></div>
+    <div id="${p}-di" class="flex gap-8 aie" style="display:none"><div style="flex:1"><label class="lbl" style="font-size:8px">Top</label><input class="fld mono" id="${p}tp" value="1e-4"></div><div style="flex:.6"><label class="lbl" style="font-size:8px">1:N</label><input class="fld mono" id="${p}rt" value="3" type="number" min="2"></div><div style="flex:.5"><label class="lbl" style="font-size:8px">Steps</label><input class="fld mono" id="${p}dn" value="6" type="number" min="2" max="15"></div></div>
+    <div id="${p}-cu" style="display:none"><div class="flex gap-8 aie"><div style="flex:1"><input class="fld mono" id="${p}ci" placeholder="e.g. 1e-6"></div><button class="btn btn-s btn-sm" id="${p}ca">Add</button></div></div>
+    <label class="chk mt-6"><input type="checkbox" id="${p}z"> Include 0 (control)</label><div id="${p}pv" style="margin-top:4px;min-height:18px"></div></div>`;
+  }
+  el.innerHTML=h;
+}
+function gC(p){const m=cM[p],z=$(p+'z')?.checked;let c=[];
+  if(m==='log'||m==='linear'){const s=parseFloat($(p+'s')?.value),e=parseFloat($(p+'e')?.value),n=parseInt($(p+'n')?.value);if(s>0&&e>0&&n>=2){if(m==='log'){const ls=Math.log10(s),le=Math.log10(e);c=Array.from({length:n},(_,i)=>Math.pow(10,ls+(le-ls)*i/(n-1)))}else c=Array.from({length:n},(_,i)=>s+(e-s)*i/(n-1))}}
+  else if(m==='dilution'){const t=parseFloat($(p+'tp')?.value),r=parseInt($(p+'rt')?.value),n=parseInt($(p+'dn')?.value);if(t>0&&r>=2&&n>=2){for(let i=0;i<n;i++)c.push(t/Math.pow(r,i));c.reverse()}}
+  else if(m==='custom')c=[...cC[p]];
+  c=c.filter(v=>v>0);if(z)c=[0,...c];return c}
+function fC(c){if(c===0)return'0';if(c>=1e-3)return(c*1e3).toPrecision(3)+' mM';if(c>=1e-6)return(c*1e6).toPrecision(3)+' uM';if(c>=1e-9)return(c*1e9).toPrecision(3)+' nM';return c.toExponential(1)+' M'}
+function fS(u){if(u===0)return'0';if(u>=1000)return(u/1000).toPrecision(2)+'mM';if(u>=1)return u.toPrecision(2)+'uM';if(u>=.001)return(u*1000).toPrecision(2)+'nM';return u.toExponential(1)+'uM'}
+function uP(p){const c=gC(p),el=$(p+'pv');if(!el)return;el.innerHTML=c.length?c.map(v=>`<span class="ctag ${v===0?'zero':''}">${fC(v)}</span>`).join(''):'<span style="font-size:9px;color:var(--red)">None</span>';sCR()}
+
+// ================================================================ EVENTS
+function events(){
+  ['sd1','sd2','scl'].forEach(id=>{$(id).addEventListener('input',sCR);$(id).addEventListener('change',sCR)});
+  document.querySelectorAll('.mtb[data-p]').forEach(t=>{t.onclick=()=>{const p=t.dataset.p,m=t.dataset.m;cM[p]=m;t.parentNode.querySelectorAll('.mtb').forEach(x=>x.classList.remove('on'));t.classList.add('on');$(p+'-au').style.display=(m==='log'||m==='linear')?'flex':'none';$(p+'-di').style.display=m==='dilution'?'flex':'none';$(p+'-cu').style.display=m==='custom'?'block':'none';uP(p)}});
+  ['c1s','c1e','c1n','c2s','c2e','c2n','c1tp','c1rt','c1dn','c2tp','c2rt','c2dn'].forEach(id=>{const e=$(id);if(e){e.oninput=()=>uP(id.substring(0,2));e.onchange=()=>uP(id.substring(0,2))}});
+  ['c1z','c2z'].forEach(id=>$(id)?.addEventListener('change',()=>uP(id.substring(0,2))));
+  ['c1','c2'].forEach(p=>{const b=$(p+'ca'),i=$(p+'ci');const add=()=>{const v=parseFloat(i.value);if(v>0){cC[p].push(v);cC[p].sort((a,b)=>a-b);i.value='';uP(p)}};if(b)b.onclick=add;if(i)i.onkeydown=e=>{if(e.key==='Enter')add()}});
+  $('s-run').onclick=runSim;
+  // Experimental
+  const dz=$('dz'),fi=$('fi');dz.onclick=()=>fi.click();fi.onchange=e=>{if(e.target.files[0])handleFile(e.target.files[0])};dz.ondragover=e=>{e.preventDefault();dz.classList.add('dov')};dz.ondragleave=()=>dz.classList.remove('dov');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('dov');if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])};
+  $('e-run').onclick=runExp;
+  ['ed1','ed2','ecl'].forEach(id=>$(id).addEventListener('input',eCR));
+}
+function sCR(){const d1=$('sd1').value.trim(),d2=$('sd2').value.trim(),cl=$('scl').value.trim(),c1=gC('c1').filter(c=>c>0),c2=gC('c2').filter(c=>c>0);$('s-run').disabled=!(d1&&d2&&cl&&c1.length&&c2.length)}
+function eCR(){$('e-run').disabled=!($('ed1').value.trim()&&$('ed2').value.trim()&&$('ecl').value.trim())}
+
+// ================================================================ RUN SIM
+async function runSim(){
+  const d1=$('sd1').value.trim(),d2=$('sd2').value.trim(),cl=$('scl').value.trim();
+  const a1=gC('c1'),a2=gC('c2'),c1=a1.filter(c=>c>0),c2=a2.filter(c=>c>0),z1=a1.includes(0),z2=a2.includes(0);
+  const cv=[];if($('sc1').checked)cv.push(1);if($('sc2').checked)cv.push(2);if($('sc3').checked)cv.push(3);
+  $('s-run').disabled=true;$('s-run').innerHTML='<span class="spinner"></span> Running...';$('s-st').textContent=`${c1.length*c2.length+c1.length+c2.length} preds...`;
+  const t0=Date.now();
+  try{
+    const r=await postAPI('/api/matrix',{drug1:d1,drug2:d2,cellLine:cl,concs1:c1,concs2:c2});
+    let cmp=null;if(cv.length)try{cmp=await postAPI('/api/synergy_scores',{drug1:d1,drug2:d2,cellLine:cl,models:cv})}catch(e){console.warn(e)}
+    $('s-st').textContent=`Done ${((Date.now()-t0)/1000).toFixed(1)}s`;
+    const fm=buildFM(r,a1,a2,z1,z2);
+    $('s-res').style.display='block';
+    $('s-res').innerHTML=renderFullResults(r,fm,d1,d2,cl,cmp,'sim');
+    bindCanvases(r,a1,a2,d1,d2,'sim');
+    $('s-res').scrollIntoView({behavior:'smooth'});
+  }catch(e){$('s-st').innerHTML=`<span style="color:var(--red)">${E(e.message)}</span>`}
+  finally{$('s-run').disabled=false;$('s-run').innerHTML='&#9654; Run';sCR()}
+}
+async function postAPI(path,body){
+  const r=await fetch(A+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const txt=await r.text();
+  let d;
+  try{d=JSON.parse(txt)}catch(e){throw new Error(`Server error (${r.status}): ${txt.substring(0,200)}`)}
+  if(d.error)throw new Error(d.error);
+  return d;
+}
+function buildFM(d,a1,a2,z1,z2){let m=d.matrix.map(r=>[...r]),c1=[...d.concs1_uM],c2=[...d.concs2_uM],m1=[...d.mono1],m2=[...d.mono2];if(z2){c2=[0,...c2];m2=[1,...m2];for(let i=0;i<m.length;i++)m[i]=[d.mono1[i],...m[i]]}if(z1){c1=[0,...c1];m1=[1,...m1];const zr=c2.map((_,j)=>j===0&&z2?1:d.mono2[z2?j-1:j]||1);m=[zr,...m]}return{matrix:m,c1,c2,m1,m2}}
+
+// ================================================================ RENDER FULL RESULTS (reusable for both tabs)
+function renderFullResults(raw,fm,d1,d2,cl,cmp,pfx){
+  let h='';
+  // Model comparison: ViabNet summary + MorganMTL/BERTaSyn/BERTaSyn-A side by side
+  const fit1=hillFit(raw.concs1_uM.map(c=>c*1e-6),raw.mono1),fit2=hillFit(raw.concs2_uM.map(c=>c*1e-6),raw.mono2);
+  const ic1=fit1?fit1.ic50:eIC(raw.concs1_uM.map(c=>c*1e-6),raw.mono1),ic2=fit2?fit2.ic50:eIC(raw.concs2_uM.map(c=>c*1e-6),raw.mono2);
+  const fl=fm.matrix.flat(),mn=Math.min(...fl),mx=Math.max(...fl),av=fl.reduce((a,b)=>a+b,0)/fl.length;
+  let bS=0,bN=0;for(let i=0;i<raw.mono1.length;i++)for(let j=0;j<raw.mono2.length;j++){const ex=raw.mono1[i]*raw.mono2[j],ci=fm.c1.indexOf(raw.concs1_uM[i]),cj=fm.c2.indexOf(raw.concs2_uM[j]);if(ci>=0&&cj>=0){bS+=ex-fm.matrix[ci][cj];bN++}}
+  const aB=bN?bS/bN:0;const bc=aB>.05?'var(--cyan)':aB<-.05?'var(--red)':'var(--txtM)';const bl=aB>.05?'Syn':aB<-.05?'Ant':'Add';
+  const foldInfo=raw.numFolds>1?` (${raw.numFolds} folds)`:'';
+
+  // pre-compute ViabNet HSA excess
+  let hS=0,hN=0;for(let i=0;i<raw.mono1.length;i++)for(let j=0;j<raw.mono2.length;j++){const ex=Math.min(raw.mono1[i],raw.mono2[j]),ci=fm.c1.indexOf(raw.concs1_uM[i]),cj=fm.c2.indexOf(raw.concs2_uM[j]);if(ci>=0&&cj>=0){hS+=ex-fm.matrix[ci][cj];hN++}}const aH=hN?hS/hN:0;const hc=aH>.05?'var(--cyan)':aH<-.05?'var(--red)':'var(--txtM)';const hl=aH>.05?'Syn':aH<-.05?'Ant':'Add';
+  // best (lowest viability) combination point
+  let bI=0,bJ=0,bV=9;for(let i=0;i<fm.matrix.length;i++)for(let j=0;j<fm.matrix[0].length;j++)if(fm.c1[i]>0&&fm.c2[j]>0&&fm.matrix[i][j]<bV){bI=i;bJ=j;bV=fm.matrix[i][j]}
+  h+=`<div class="card"><div class="stitle"><span>&#9670;</span> Model Comparison</div>`;
+  h+=`<div style="font-size:11px;color:var(--txtM);margin-bottom:8px">${E(d1)} + ${E(d2)} on ${E(cl)}${foldInfo}</div>`;
+  h+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">`;
+  // ViabNet summary card - full parameter set
+  h+=`<div style="padding:12px;background:rgba(15,23,42,.5);border-radius:8px;border:1px solid rgba(74,222,128,.3)">`;
+  h+=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px"><span style="width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 5px rgba(74,222,128,.6);display:inline-block"></span><span class="tip" data-tip="ViabNet: Predicts full monotherapy and combination viability surfaces using explicit concentration inputs. Architectural break enabling the DoE pipeline." style="font-size:13px;font-weight:700;color:var(--green)">ViabNet</span></div>`;
+  h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">`;
+  h+=`<div><div style="font-size:8px;color:var(--txtD);font-weight:600;text-transform:uppercase">IC50(D1) Hill</div><div class="mono" style="font-size:13px;font-weight:700;color:var(--cyan)">${ic1?fC(ic1):'N/A'}</div>${fit1?`<div style="font-size:8px;color:var(--txtD)">n=${fit1.hill.toFixed(2)} R²=${fit1.r2.toFixed(2)}</div>`:''}</div>`;
+  h+=`<div><div style="font-size:8px;color:var(--txtD);font-weight:600;text-transform:uppercase">IC50(D2) Hill</div><div class="mono" style="font-size:13px;font-weight:700;color:var(--purple)">${ic2?fC(ic2):'N/A'}</div>${fit2?`<div style="font-size:8px;color:var(--txtD)">n=${fit2.hill.toFixed(2)} R²=${fit2.r2.toFixed(2)}</div>`:''}</div>`;
+  h+=`<div><div style="font-size:8px;color:var(--txtD);font-weight:600;text-transform:uppercase">Bliss Excess</div><div class="mono" style="font-size:13px;font-weight:700;color:${bc}">${(aB*100).toFixed(2)}%</div><span style="font-size:8px;color:${bc}">${bl}</span></div>`;
+  h+=`<div><div style="font-size:8px;color:var(--txtD);font-weight:600;text-transform:uppercase">HSA Excess</div><div class="mono" style="font-size:13px;font-weight:700;color:${hc}">${(aH*100).toFixed(2)}%</div><span style="font-size:8px;color:${hc}">${hl}</span></div>`;
+  h+=`<div><div style="font-size:8px;color:var(--txtD);font-weight:600;text-transform:uppercase">Min Viab.</div><div class="mono" style="font-size:13px;font-weight:700;color:var(--green)">${(mn*100).toFixed(1)}%</div></div>`;
+  h+=`<div><div style="font-size:8px;color:var(--txtD);font-weight:600;text-transform:uppercase">Mean Viab.</div><div class="mono" style="font-size:13px;font-weight:700;color:var(--yellow)">${(av*100).toFixed(1)}%</div></div>`;
+  h+=`<div><div style="font-size:8px;color:var(--txtD);font-weight:600;text-transform:uppercase">Max Viab.</div><div class="mono" style="font-size:13px;font-weight:700;color:var(--red)">${(mx*100).toFixed(1)}%</div></div>`;
+  h+=`<div><div style="font-size:8px;color:var(--txtD);font-weight:600;text-transform:uppercase">Best Combo</div><div class="mono" style="font-size:10px;font-weight:700;color:var(--orange)">${(bV*100).toFixed(1)}% @ ${fS(fm.c1[bI])},${fS(fm.c2[bJ])}</div></div>`;
+  h+=`</div></div>`;
+  // MorganMTL/BERTaSyn/BERTaSyn-A cards (if available)
+  if(cmp&&Object.keys(cmp).length&&!cmp.error){h+=renderCmpCards(cmp,d1,d2)}
+  h+=`</div></div>`;
+  // Heatmap + full parameter side panel
+  h+=`<div class="card"><div class="stitle" style="display:flex;justify-content:space-between;align-items:center"><span><span>&#9632;</span> Viability Heatmap (ViabNet)</span><span style="display:flex;gap:3px"><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportHeatmapAsCSV('${pfx}-hm','viability_${pfx}')" title="Export heatmap as CSV">CSV</button><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportCardAsPNG('${pfx}-hm','heatmap_${pfx}')" title="Export heatmap card as PNG screenshot">PNG</button></span></div><div style="display:grid;grid-template-columns:auto 280px;gap:24px;align-items:start"><div><div style="text-align:center;font-size:10px;color:var(--txtM);margin-bottom:4px">${E(d2)} →</div><div id="${pfx}-hm"></div><div style="text-align:center;font-size:10px;color:var(--txtM);margin-top:3px">${E(d1)} ↓</div></div><div id="${pfx}-params" style="min-width:220px"></div></div></div>`;
+  // Dose-response
+  h+=`<div class="card"><div class="stitle" style="display:flex;justify-content:space-between;align-items:center"><span><span>&#9670;</span> Dose-Response (Monotherapy)</span><span style="display:flex;gap:3px"><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportCanvasAsPNG('${pfx}-cv1','dose_response_D1_${pfx}')" title="Export Drug 1 curve as PNG">D1 PNG</button><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportCanvasAsPNG('${pfx}-cv2','dose_response_D2_${pfx}')" title="Export Drug 2 curve as PNG">D2 PNG</button></span></div><div class="g2"><div><div style="font-size:11px;font-weight:600;color:var(--cyan);margin-bottom:4px">${E(d1)} on ${E(cl)}</div><canvas id="${pfx}-cv1" width="460" height="260"></canvas></div><div><div style="font-size:11px;font-weight:600;color:var(--purple);margin-bottom:4px">${E(d2)} on ${E(cl)}</div><canvas id="${pfx}-cv2" width="460" height="260"></canvas></div></div></div>`;
+  // Table
+  h+=`<div class="card"><div class="stitle" style="display:flex;justify-content:space-between;align-items:center"><span><span>&#9776;</span> Full Matrix</span><span style="display:flex;gap:3px"><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportHeatmapAsCSV('${pfx}-tbl','matrix_${pfx}')" title="Export matrix as CSV">CSV</button><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportCardAsPNG('${pfx}-tbl','matrix_${pfx}')" title="Export matrix card as PNG screenshot">PNG</button></span></div><div style="overflow-x:auto" id="${pfx}-tbl"></div></div>`;
+  return h;
+}
+
+// Render just the MorganMTL/BERTaSyn/BERTaSyn-A cards (without wrapper div) for inline use
+function renderCmpCards(data,d1,d2){
+  const vc={'1':'#f97316','2':'#60a5fa','3':'#a78bfa'};
+  const vl={'1':'MorganMTL','2':'BERTaSyn','3':'BERTaSyn-A'};
+  const vd={'1':'Morgan fingerprints + descriptor autoencoders. Predicts Loewe synergy and drug sensitivity (RI) via multi-task learning.',
+            '2':'ChemBERTa-77M-MLM drug encoding. Outputs Loewe, Bliss, HSA, ZIP, RI and IC50.',
+            '3':'Same architecture as BERTaSyn, trained on NCI-ALMANAC + O\'Neill datasets.'};
+  let h='';
+  for(const v of Object.keys(data).sort()){
+    const r=data[v],co=vc[v]||'var(--txtM)',lb=r.modelLabel||vl[v]||'Model '+v,desc=vd[v]||'';
+    h+=`<div style="padding:14px;background:rgba(15,23,42,.5);border-radius:8px;border:1px solid ${co}30">`;
+    h+=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:10px">`;
+    h+=`<span style="width:8px;height:8px;border-radius:50%;background:${co};box-shadow:0 0 5px ${co}60;display:inline-block;flex-shrink:0"></span>`;
+    h+=`<span class="tip" data-tip="${desc}" style="font-size:13px;font-weight:700;color:${co}">${E(lb)}</span>`;
+    h+=`</div>`;
+    if(r.error){h+=`<div style="font-size:12px;color:var(--red)">${E(r.error)}</div>`}
+    else{
+      const ms=[];
+      if(r.synergyLoewe!==undefined){const s=r.synergyLoewe>10?{l:'Syn',c:'var(--cyan)'}:r.synergyLoewe<-10?{l:'Ant',c:'var(--red)'}:{l:'Add',c:'var(--txtM)'};ms.push({l:'Loewe',v:(r.synergyLoewe>0?'+':'')+r.synergyLoewe.toFixed(2),c:s.c,b:s.l})}
+      if(r.drug1Sensitivity!==undefined)ms.push({l:'RI(D1)',v:r.drug1Sensitivity.toFixed(2),c:'var(--txt)'});
+      if(r.drug2Sensitivity!==undefined)ms.push({l:'RI(D2)',v:r.drug2Sensitivity.toFixed(2),c:'var(--txt)'});
+      if(r.bliss!==undefined)ms.push({l:'Bliss',v:(r.bliss>0?'+':'')+r.bliss.toFixed(2),c:r.bliss>10?'var(--cyan)':r.bliss<-10?'var(--red)':'var(--txtM)'});
+      if(r.hsa!==undefined)ms.push({l:'HSA',v:(r.hsa>0?'+':'')+r.hsa.toFixed(2),c:'var(--txt)'});
+      if(r.zip!==undefined)ms.push({l:'ZIP',v:(r.zip>0?'+':'')+r.zip.toFixed(2),c:'var(--txt)'});
+      if(r.ic50Drug1!==undefined)ms.push({l:'IC50(D1)',v:r.ic50Drug1.toFixed(3)+' µM',c:'var(--cyan)'});
+      if(r.ic50Drug2!==undefined)ms.push({l:'IC50(D2)',v:r.ic50Drug2.toFixed(3)+' µM',c:'var(--purple)'});
+      h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">';
+      for(const m of ms)h+=`<div><div style="font-size:10px;color:var(--txtD);font-weight:600;text-transform:uppercase;margin-bottom:1px">${m.l}</div><div class="mono" style="font-size:15px;font-weight:700;color:${m.c}">${m.v}</div>${m.b?`<span style="font-size:10px;color:${m.c}">${m.b}</span>`:''}</div>`;
+      h+='</div>';
+    }
+    h+='</div>';
+  }
+  return h;
+}
+
+function bindCanvases(raw,a1,a2,d1,d2,pfx){
+  setTimeout(()=>{
+    const fm=buildFM(raw,a1,a2,a1.includes(0),a2.includes(0));
+    drawHM(pfx+'-hm',fm,d1,d2);
+    drawParamsPanel(pfx+'-params',raw,d1,d2,fm);
+    drawDR(pfx+'-cv1',a1.filter(c=>c>0),raw.mono1,'#22d3ee');
+    drawDR(pfx+'-cv2',a2.filter(c=>c>0),raw.mono2,'#a78bfa');
+    drawTbl(pfx+'-tbl',fm,d1,d2);
+  },50);
+}
+
+// ================================================================ HEATMAP
+function vCo(v){const t=Math.max(0,Math.min(1.2,v));if(t<=.4)return lCo([34,211,238],[74,222,128],t/.4);if(t<=.7)return lCo([74,222,128],[250,204,21],(t-.4)/.3);return lCo([250,204,21],[251,113,133],Math.min(1,(t-.7)/.5))}
+function lCo(a,b,t){return`rgb(${Math.round(a[0]+(b[0]-a[0])*t)},${Math.round(a[1]+(b[1]-a[1])*t)},${Math.round(a[2]+(b[2]-a[2])*t)})`}
+function drawHM(id,d,d1n,d2n){const n1=d.c1.length,n2=d.c2.length,el=$(id);if(!el)return;let h=`<div class="hmg" style="grid-template-columns:40px repeat(${n2},1fr)"><div class="hml"></div>`;for(let j=0;j<n2;j++)h+=`<div class="hml">${fS(d.c2[j])}</div>`;for(let i=0;i<n1;i++){h+=`<div class="hml">${fS(d.c1[i])}</div>`;for(let j=0;j<n2;j++){const v=d.matrix[i][j],p=(v*100).toFixed(0),bg=vCo(v),tc=v<.6?'#000':'#fff',iz=d.c1[i]===0||d.c2[j]===0;h+=`<div class="hmc" style="background:${bg};color:${tc};${iz?'border:1px dashed rgba(250,204,21,.3)':''}" title="${d1n} ${fS(d.c1[i])} + ${d2n} ${fS(d.c2[j])}: ${p}%">${p}</div>`}}h+='</div>';
+  h+=`<div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px"><span style="font-size:8px;color:var(--txtD)">0%</span><div style="width:120px;height:6px;border-radius:3px;background:linear-gradient(90deg,#22d3ee,#4ade80,#facc15,#fb7185)"></div><span style="font-size:8px;color:var(--txtD)">100%+</span></div>`;
+  el.innerHTML=h}
+
+// ================================================================ COMPARISON (MorganMTL/BERTaSyn/BERTaSyn-A)
+// renderCmp replaced by renderCmpCards in renderFullResults
+
+// ================================================================ SUMMARY
+function eIC(cs,vs){const p=cs.map((c,i)=>({c,v:vs[i]})).filter(x=>x.c>0);for(let i=0;i<p.length-1;i++){if((p[i].v>=.5&&p[i+1].v<=.5)||(p[i].v<=.5&&p[i+1].v>=.5)){const t=(.5-p[i].v)/(p[i+1].v-p[i].v);return Math.pow(10,Math.log10(p[i].c)+t*(Math.log10(p[i+1].c)-Math.log10(p[i].c)))}}return null}
+function drawParamsPanel(id,raw,d1,d2,fm){
+  const el=$(id);if(!el)return;
+  const fl=fm.matrix.flat(),mn=Math.min(...fl),mx=Math.max(...fl),av=fl.reduce((a,b)=>a+b,0)/fl.length;
+  const fit1=hillFit(raw.concs1_uM.map(c=>c*1e-6),raw.mono1),fit2=hillFit(raw.concs2_uM.map(c=>c*1e-6),raw.mono2);
+  const ic1=fit1?fit1.ic50:eIC(raw.concs1_uM.map(c=>c*1e-6),raw.mono1),ic2=fit2?fit2.ic50:eIC(raw.concs2_uM.map(c=>c*1e-6),raw.mono2);
+  // Bliss excess
+  let bS=0,bN=0;for(let i=0;i<raw.mono1.length;i++)for(let j=0;j<raw.mono2.length;j++){const ex=raw.mono1[i]*raw.mono2[j],ci=fm.c1.indexOf(raw.concs1_uM[i]),cj=fm.c2.indexOf(raw.concs2_uM[j]);if(ci>=0&&cj>=0){bS+=ex-fm.matrix[ci][cj];bN++}}const aB=bN?bS/bN:0;
+  // HSA excess
+  let hS=0,hN=0;for(let i=0;i<raw.mono1.length;i++)for(let j=0;j<raw.mono2.length;j++){const ex=Math.min(raw.mono1[i],raw.mono2[j]),ci=fm.c1.indexOf(raw.concs1_uM[i]),cj=fm.c2.indexOf(raw.concs2_uM[j]);if(ci>=0&&cj>=0){hS+=ex-fm.matrix[ci][cj];hN++}}const aH=hN?hS/hN:0;
+  // ZIP: mean fractional effect above independence
+  let zS=0,zN=0;for(let i=0;i<raw.mono1.length;i++)for(let j=0;j<raw.mono2.length;j++){const e1=1-raw.mono1[i],e2=1-raw.mono2[j],eC=1-fm.matrix[fm.c1.indexOf(raw.concs1_uM[i])][fm.c2.indexOf(raw.concs2_uM[j])];if(fm.c1.indexOf(raw.concs1_uM[i])>=0&&fm.c2.indexOf(raw.concs2_uM[j])>=0){zS+=eC-(e1+e2-e1*e2);zN++}}const aZ=zN?zS/zN:0;
+  // Loewe (approx): ratio of observed to expected additive effect
+  let loS=0,loN=0;for(let i=0;i<raw.mono1.length;i++)for(let j=0;j<raw.mono2.length;j++){const ci=fm.c1.indexOf(raw.concs1_uM[i]),cj=fm.c2.indexOf(raw.concs2_uM[j]);if(ci>=0&&cj>=0&&raw.mono1[i]<.95&&raw.mono2[j]<.95){const add=Math.max((raw.mono1[i]+raw.mono2[j])/2,0.01);loS+=(add-fm.matrix[ci][cj])/add;loN++}}const aL=loN?loS/loN*100:null;
+  // best point
+  let bI=0,bJ=0,bV=9;for(let i=0;i<fm.matrix.length;i++)for(let j=0;j<fm.matrix[0].length;j++)if(fm.c1[i]>0&&fm.c2[j]>0&&fm.matrix[i][j]<bV){bI=i;bJ=j;bV=fm.matrix[i][j]}
+  function row(lbl,val,col,sub){return`<div style="display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px solid rgba(148,163,184,.08)"><span style="font-size:9px;color:var(--txtD);font-weight:600;text-transform:uppercase;letter-spacing:.05em">${lbl}</span><span class="mono" style="font-size:13px;font-weight:700;color:${col}">${val}${sub?`<span style="font-size:9px;font-weight:400;color:${col};margin-left:4px">${sub}</span>`:''}</span></div>`}
+  function sc(v,pos,neg){return v>pos?'var(--cyan)':v<neg?'var(--red)':'var(--txtM)'}
+  function sl(v,pos,neg){return v>pos?'Syn':v<neg?'Ant':'Add'}
+  let h=`<div style="background:rgba(15,23,42,.6);border-radius:8px;border:1px solid rgba(148,163,184,.12);padding:12px">`;
+  h+=`<div style="font-size:10px;font-weight:700;color:var(--txtM);margin-bottom:8px;letter-spacing:.08em">ViabNet PARAMETERS</div>`;
+  // IC50 section header
+  h+=`<div style="font-size:8px;color:var(--txtD);font-weight:600;margin:6px 0 2px;letter-spacing:.05em">MONOTHERAPY (HILL FIT)</div>`;
+  h+=row(`IC50 ${E(d1)}`,ic1?fC(ic1):'N/A','var(--cyan)',fit1?`Hill=${fit1.hill.toFixed(2)}`:null);
+  h+=row(`IC50 ${E(d2)}`,ic2?fC(ic2):'N/A','var(--purple)',fit2?`Hill=${fit2.hill.toFixed(2)}`:null);
+  // Synergy section
+  h+=`<div style="font-size:8px;color:var(--txtD);font-weight:600;margin:10px 0 2px;letter-spacing:.05em">SYNERGY METRICS (ViabNet MATRIX)</div>`;
+  h+=row('Loewe (approx)',aL!==null?(aL>0?'+':'')+aL.toFixed(1):'N/A',aL?sc(aL,5,-5):'var(--txtM)',aL?sl(aL,5,-5):null);
+  h+=row('Bliss Excess',(aB*100).toFixed(2)+'%',sc(aB,.05,-.05),sl(aB,.05,-.05));
+  h+=row('HSA Excess',(aH*100).toFixed(2)+'%',sc(aH,.05,-.05),sl(aH,.05,-.05));
+  h+=row('ZIP Score',(aZ*100).toFixed(2)+'%',sc(aZ,.05,-.05),sl(aZ,.05,-.05));
+  // Viability section
+  h+=`<div style="font-size:8px;color:var(--txtD);font-weight:600;margin:10px 0 2px;letter-spacing:.05em">MATRIX VIABILITY</div>`;
+  h+=row('Min Viability',(mn*100).toFixed(1)+'%','var(--green)');
+  h+=row('Mean Viability',(av*100).toFixed(1)+'%','var(--yellow)');
+  h+=row('Max Viability',(mx*100).toFixed(1)+'%','var(--red)');
+  h+=row('Best Combo Point',(bV*100).toFixed(1)+'%','var(--orange)',`${fS(fm.c1[bI])}+${fS(fm.c2[bJ])}`);
+  h+=`</div>`;
+  el.innerHTML=h;
+}
+
+function drawSum(id,raw,d1,d2,fm){const el=$(id);if(!el)return;const fl=fm.matrix.flat(),mn=Math.min(...fl),mx=Math.max(...fl),av=fl.reduce((a,b)=>a+b,0)/fl.length;const fit1=hillFit(raw.concs1_uM.map(c=>c*1e-6),raw.mono1),fit2=hillFit(raw.concs2_uM.map(c=>c*1e-6),raw.mono2);const i1=fit1?fit1.ic50:eIC(raw.concs1_uM.map(c=>c*1e-6),raw.mono1),i2=fit2?fit2.ic50:eIC(raw.concs2_uM.map(c=>c*1e-6),raw.mono2);let bI=0,bJ=0,bV=9;for(let i=0;i<fm.matrix.length;i++)for(let j=0;j<fm.matrix[0].length;j++)if(fm.c1[i]>0&&fm.c2[j]>0&&fm.matrix[i][j]<bV){bI=i;bJ=j;bV=fm.matrix[i][j]}
+  let bS=0,bN=0;for(let i=0;i<raw.mono1.length;i++)for(let j=0;j<raw.mono2.length;j++){const ex=raw.mono1[i]*raw.mono2[j],ci=fm.c1.indexOf(raw.concs1_uM[i]),cj=fm.c2.indexOf(raw.concs2_uM[j]);if(ci>=0&&cj>=0){bS+=ex-fm.matrix[ci][cj];bN++}}const aB=bN?bS/bN:0;const bc=aB>.05?'var(--cyan)':aB<-.05?'var(--red)':'var(--txtM)',bl=aB>.05?'Synergistic':aB<-.05?'Antagonistic':'Additive';
+  let h='<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">';
+  if(raw.numFolds>1)h+=`<div style="font-size:10px;color:var(--green);margin-bottom:2px">&#10003; Ensemble: ${raw.numFolds} folds averaged</div>`;
+  h+=`<div class="g2" style="gap:6px"><div style="padding:8px;background:rgba(34,211,238,.06);border-radius:6px;border:1px solid rgba(34,211,238,.15)"><div class="mlbl">IC50 ${E(d1)} (Hill fit)</div><div class="mono" style="font-size:15px;font-weight:700;color:var(--cyan)">${i1?fC(i1):'N/A'}</div>${fit1?`<div style="font-size:8px;color:var(--txtD)">Hill: ${fit1.hill.toFixed(2)}, R\u00B2: ${fit1.r2.toFixed(3)}${fit1.r2<0.7?' \u26A0':''}  </div>`:''}</div><div style="padding:8px;background:rgba(167,139,250,.06);border-radius:6px;border:1px solid rgba(167,139,250,.15)"><div class="mlbl">IC50 ${E(d2)} (Hill fit)</div><div class="mono" style="font-size:15px;font-weight:700;color:var(--purple)">${i2?fC(i2):'N/A'}</div>${fit2?`<div style="font-size:8px;color:var(--txtD)">Hill: ${fit2.hill.toFixed(2)}, R\u00B2: ${fit2.r2.toFixed(3)}${fit2.r2<0.7?' \u26A0':''}</div>`:''}</div></div>`;
+  h+=`<div class="g3">${[{l:'Min',v:(mn*100).toFixed(1)+'%',c:'var(--green)'},{l:'Max',v:(mx*100).toFixed(1)+'%',c:'var(--red)'},{l:'Mean',v:(av*100).toFixed(1)+'%',c:'var(--yellow)'}].map(x=>`<div style="text-align:center"><div class="mlbl">${x.l}</div><div class="mono" style="font-size:13px;font-weight:700;color:${x.c}">${x.v}</div></div>`).join('')}</div>`;
+  if(bV<9)h+=`<div style="padding:6px;background:rgba(74,222,128,.06);border-radius:6px"><div class="mlbl">Best Combo</div><div style="font-size:10px">${E(d1)} ${fS(fm.c1[bI])} + ${E(d2)} ${fS(fm.c2[bJ])}: <span class="mono" style="font-weight:700;color:var(--green)">${(bV*100).toFixed(1)}%</span></div></div>`;
+  h+=`<div style="padding:6px;background:rgba(148,163,184,.04);border-radius:6px"><div class="mlbl">Bliss Excess</div><span class="mono" style="font-size:13px;font-weight:700;color:${bc}">${(aB*100).toFixed(2)}%</span> <span style="font-size:9px;color:${bc}">${bl}</span></div></div>`;el.innerHTML=h}
+
+// ================================================================ DOSE RESPONSE
+function drawDR(id,cs,vs,co){const cv=$(id);if(!cv)return;const ctx=cv.getContext('2d'),W=cv.width,H=cv.height,p={l:45,r:15,t:15,b:35},pw=W-p.l-p.r,ph=H-p.t-p.b;ctx.clearRect(0,0,W,H);if(cs.length<2)return;ctx.strokeStyle='rgba(148,163,184,.1)';ctx.lineWidth=1;for(let i=0;i<=4;i++){const y=p.t+ph*i/4;ctx.beginPath();ctx.moveTo(p.l,y);ctx.lineTo(W-p.r,y);ctx.stroke()}ctx.fillStyle='#64748b';ctx.font='9px "JetBrains Mono"';ctx.textAlign='right';for(let i=0;i<=4;i++)ctx.fillText((100-i*25)+'%',p.l-5,p.t+ph*i/4+3);const lm=Math.log10(cs[0]||1e-12),lx=Math.log10(cs[cs.length-1]||1e-3);ctx.textAlign='center';for(let i=0;i<cs.length;i++)ctx.fillText(fS(cs[i]*1e6),p.l+pw*(Math.log10(cs[i]||1e-12)-lm)/(lx-lm||1),H-p.b+12);ctx.strokeStyle='rgba(250,204,21,.3)';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(p.l,p.t+ph*.5);ctx.lineTo(W-p.r,p.t+ph*.5);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle=co;ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<cs.length;i++){const x=p.l+pw*(Math.log10(cs[i]||1e-12)-lm)/(lx-lm||1),y=p.t+ph*(1-vs[i]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();ctx.fillStyle=co;for(let i=0;i<cs.length;i++){const x=p.l+pw*(Math.log10(cs[i]||1e-12)-lm)/(lx-lm||1),y=p.t+ph*(1-vs[i]);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill()}}
+
+// ================================================================ TABLE
+function drawTbl(id,d,d1,d2){const el=$(id);if(!el)return;let h='<table class="dtbl"><thead><tr><th>'+E(d1)+'\\'+E(d2)+'</th>';for(let j=0;j<d.c2.length;j++){const z=d.c2[j]===0;h+=`<th class="mono" style="${z?'color:var(--yellow)':''}">${z?'0':fS(d.c2[j])}</th>`}h+='</tr></thead><tbody>';for(let i=0;i<d.c1.length;i++){const zr=d.c1[i]===0;h+=`<tr><td class="mono" style="font-weight:600;color:${zr?'var(--yellow)':'var(--cyan)'}">${zr?'0':fS(d.c1[i])}</td>`;for(let j=0;j<d.c2.length;j++){const v=d.matrix[i][j],c=v<.4?'var(--green)':v>.8?'var(--red)':'var(--txt)';h+=`<td class="mono" style="color:${c};font-weight:600">${(v*100).toFixed(1)}%</td>`}h+='</tr>'}h+='</tbody></table>';el.innerHTML=h}
+
+// ================================================================ FILE HANDLING
+function handleFile(f){const ext=f.name.split('.').pop().toLowerCase();if(ext==='csv'){const r=new FileReader();r.onload=e=>parseCSV(e.target.result);r.readAsText(f)}else if(ext==='xlsx'||ext==='xls'){const r=new FileReader();r.onload=e=>{const wb=XLSX.read(e.target.result,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];parseCSV(XLSX.utils.sheet_to_csv(ws))};r.readAsArrayBuffer(f)}else alert('Unsupported: '+ext)}
+function parseCSV(text){const lines=text.split('\n').map(l=>l.split(',').map(c=>c.trim().replace(/\r/g,'')));const mk=['compound','unit','cell','title','(='];let me=lines.length;for(let i=1;i<lines.length;i++){const a=(lines[i][0]||'').toLowerCase();if((!lines[i][1]&&!lines[i][2])||mk.some(k=>a.includes(k))||(i>1&&isNaN(parseFloat(lines[i][0]))&&isNaN(parseFloat(lines[i][1])))){me=i;break}}
+  const d2c=lines[0].slice(1).filter(v=>v!=='').map(Number).filter(v=>!isNaN(v)),d1c=[],mat=[];for(let i=1;i<me;i++){const c=parseFloat(lines[i][0]);if(isNaN(c))continue;d1c.push(c);const row=[];for(let j=1;j<=d2c.length;j++)row.push(parseFloat(lines[i][j])||0);mat.push(row)}
+  const meta={};for(let i=me;i<lines.length;i++){const k=(lines[i][0]||'').toLowerCase().trim(),v=(lines[i][1]||'').trim();if(k.includes('compound 1')||k.includes('drug 1'))meta.d1=v;if(k.includes('compound 2')||k.includes('drug 2'))meta.d2=v;if(k.includes('cell'))meta.cl=v;if(k.includes('unit 1'))meta.u1=v;if(k.includes('unit 2'))meta.u2=v;if(k.includes('title'))meta.title=v}
+  meta.d1=meta.d1||'';meta.d2=meta.d2||'';meta.u1=meta.u1||'uM';meta.u2=meta.u2||'uM';
+  expD={d1c,d2c,mat,meta,d1M:d1c.map(c=>toM(c,meta.u1)),d2M:d2c.map(c=>toM(c,meta.u2))};showExp()}
+function toM(v,u){u=(u||'uM').toLowerCase().replace(/\s/g,'');if(u==='m')return v;if(u==='mm')return v*1e-3;if(u==='nm')return v*1e-9;return v*1e-6}
+
+function drawExpParamsPanel(id,d,m,ic1,ic2,fit1,fit2,mn,mx,av,bI,bJ,bV,bliss,hsa,zip,loewe){
+  const el=$(id);if(!el)return;
+  const d1n=m.d1||'D1',d2n=m.d2||'D2';
+  function row(lbl,val,col,sub){return`<div style="display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px solid rgba(148,163,184,.08)"><span style="font-size:9px;color:var(--txtD);font-weight:600;text-transform:uppercase;letter-spacing:.05em">${lbl}</span><span class="mono" style="font-size:13px;font-weight:700;color:${col}">${val}${sub?`<span style="font-size:9px;font-weight:400;color:${col};margin-left:4px">${sub}</span>`:''}</span></div>`}
+  function sc(v,pos,neg){return v>pos?'var(--cyan)':v<neg?'var(--red)':'var(--txtM)'}
+  function sl(v,pos,neg){return v>pos?'Syn':v<neg?'Ant':'Add'}
+  let h=`<div style="background:rgba(15,23,42,.6);border-radius:8px;border:1px solid rgba(148,163,184,.12);padding:12px">`;
+  h+=`<div style="font-size:10px;font-weight:700;color:var(--orange);margin-bottom:8px;letter-spacing:.08em">EXPERIMENTAL PARAMETERS</div>`;
+  // Monotherapy
+  h+=`<div style="font-size:8px;color:var(--txtD);font-weight:600;margin:6px 0 2px;letter-spacing:.05em">MONOTHERAPY (HILL FIT)</div>`;
+  h+=row(`IC50 ${E(d1n)}`,ic1?fC(ic1):'N/A (no mono)','var(--orange)',fit1?`Hill=${fit1.hill.toFixed(2)} R\u00B2=${fit1.r2.toFixed(2)}`:null);
+  h+=row(`IC50 ${E(d2n)}`,ic2?fC(ic2):'N/A (no mono)','var(--orange)',fit2?`Hill=${fit2.hill.toFixed(2)} R\u00B2=${fit2.r2.toFixed(2)}`:null);
+  // Synergy
+  h+=`<div style="font-size:8px;color:var(--txtD);font-weight:600;margin:10px 0 2px;letter-spacing:.05em">SYNERGY METRICS (EXPERIMENTAL)</div>`;
+  if(bliss!==null){h+=row('Bliss Excess',(bliss*100).toFixed(2)+'%',sc(bliss,.05,-.05),sl(bliss,.05,-.05))}
+  else{h+=`<div style="font-size:9px;color:var(--txtD);padding:5px 0">Bliss/HSA/ZIP/Loewe require zero-concentration columns</div>`}
+  if(hsa!==null)h+=row('HSA Excess',(hsa*100).toFixed(2)+'%',sc(hsa,.05,-.05),sl(hsa,.05,-.05));
+  if(zip!==null)h+=row('ZIP Score',(zip*100).toFixed(2)+'%',sc(zip,.05,-.05),sl(zip,.05,-.05));
+  if(loewe!==null)h+=row('Loewe (approx)',(loewe>0?'+':'')+loewe.toFixed(1),sc(loewe,5,-5),sl(loewe,5,-5));
+  // Matrix stats
+  h+=`<div style="font-size:8px;color:var(--txtD);font-weight:600;margin:10px 0 2px;letter-spacing:.05em">MATRIX VIABILITY</div>`;
+  h+=row('Min Viability',(mn*100).toFixed(1)+'%','var(--green)');
+  h+=row('Mean Viability',(av*100).toFixed(1)+'%','var(--yellow)');
+  h+=row('Max Viability',(mx*100).toFixed(1)+'%','var(--red)');
+  h+=row('Best Combo Point',(bV*100).toFixed(1)+'%','var(--orange)',`${d1n} ${d.d1c[bI]}+${d2n} ${d.d2c[bJ]} (${m.u1||'uM'})`);
+  h+=`</div>`;
+  el.innerHTML=h;
+}
+
+function showExp(){
+  $('exp-loaded').style.display='block';const d=expD,m=d.meta;
+  $('exp-info').innerHTML=`<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--txtM)">${m.title?`<span><b>Title:</b> ${E(m.title)}</span>`:''}<span><b>Drug 1:</b> ${E(m.d1||'(not found)')} (${E(m.u1)})</span><span><b>Drug 2:</b> ${E(m.d2||'(not found)')} (${E(m.u2)})</span>${m.cl?`<span><b>Cell Line:</b> ${E(m.cl)}</span>`:''}<span><b>Grid:</b> ${d.d1c.length} x ${d.d2c.length}</span></div>`;
+  // Heatmap
+  const mF=d.mat.map(r=>r.map(v=>v/100));
+  drawHM('exp-hm-wrap',{matrix:mF,c1:d.d1c,c2:d.d2c},m.d1||'D1',m.d2||'D2');
+  // Experimental summary (same style as simulation summary)
+  const expPosC1=d.d1M.filter(c=>c>0),expPosC2=d.d2M.filter(c=>c>0);
+  // Extract mono from zero-conc row/col if available
+  const hasZ1=d.d1c[0]===0,hasZ2=d.d2c[0]===0;
+  const expMono1=hasZ2?d.d1c.map((_,i)=>d.mat[i][0]/100):null;
+  const expMono2=hasZ1?d.d2c.map((_,j)=>d.mat[0][j]/100):null;
+  // IC50 from Hill fit on experimental mono data
+  const expFit1=(expMono1&&hasZ2)?hillFit(d.d1M.filter(c=>c>0),expMono1.filter((_,i)=>d.d1M[i]>0)):null;
+  const expFit2=(expMono2&&hasZ1)?hillFit(d.d2M.filter(c=>c>0),expMono2.filter((_,j)=>d.d2M[j]>0)):null;
+  const expIC1=expFit1?expFit1.ic50:null,expIC2=expFit2?expFit2.ic50:null;
+  // Matrix stats (include all data, same as simulation summary)
+  let expFlat=[];for(let i=0;i<d.d1c.length;i++)for(let j=0;j<d.d2c.length;j++)expFlat.push(d.mat[i][j]/100);
+  const expMn=Math.min(...expFlat),expMx=Math.max(...expFlat),expAv=expFlat.reduce((a,b)=>a+b,0)/expFlat.length;
+  // Best combo (exclude zero-conc for best combo only)
+  const startI=hasZ1?1:0,startJ=hasZ2?1:0;
+  let ebI=startI,ebJ=startJ,ebV=999;for(let i=startI;i<d.d1c.length;i++)for(let j=startJ;j<d.d2c.length;j++){if(d.mat[i][j]/100<ebV){ebI=i;ebJ=j;ebV=d.mat[i][j]/100}}
+  // Bliss, HSA, ZIP, Loewe (only if mono available)
+  let expBliss=null,expHSA=null,expZIP=null,expLoewe=null;
+  if(expMono1&&expMono2){
+    let bs=0,hs=0,zs=0,ls=0,bn=0,hn=0,zn=0,ln=0;
+    for(let i=startI;i<d.d1c.length;i++)for(let j=startJ;j<d.d2c.length;j++){
+      const obs=d.mat[i][j]/100,m1=expMono1[i],m2=expMono2[j];
+      bs+=m1*m2-obs;bn++;
+      hs+=Math.min(m1,m2)-obs;hn++;
+      const e1=1-m1,e2=1-m2,eC=1-obs;zs+=eC-(e1+e2-e1*e2);zn++;
+      if(m1<.95&&m2<.95){const add=Math.max((m1+m2)/2,0.01);ls+=(add-obs)/add;ln++}
+    }
+    if(bn)expBliss=bs/bn;
+    if(hn)expHSA=hs/hn;
+    if(zn)expZIP=zs/zn;
+    if(ln)expLoewe=ls/ln*100;
+  }
+
+  let sh='<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">';
+  sh+=`<div class="mlbl">Experimental Summary</div>`;
+  sh+=`<div class="g2" style="gap:6px"><div style="padding:8px;background:rgba(249,115,22,.06);border-radius:6px;border:1px solid rgba(249,115,22,.2)"><div class="mlbl">IC50 ${E(m.d1||'D1')} (Hill)</div><div class="mono" style="font-size:15px;font-weight:700;color:var(--orange)">${expIC1?fC(expIC1):(hasZ2?'N/A':'no mono')}</div>${expFit1?`<div style="font-size:8px;color:var(--txtD)">Hill: ${expFit1.hill.toFixed(2)}, R\u00B2: ${expFit1.r2.toFixed(3)}${expFit1.r2<0.7?' \u26A0':''}</div>`:''}</div><div style="padding:8px;background:rgba(249,115,22,.06);border-radius:6px;border:1px solid rgba(249,115,22,.2)"><div class="mlbl">IC50 ${E(m.d2||'D2')} (Hill)</div><div class="mono" style="font-size:15px;font-weight:700;color:var(--orange)">${expIC2?fC(expIC2):(hasZ1?'N/A':'no mono')}</div>${expFit2?`<div style="font-size:8px;color:var(--txtD)">Hill: ${expFit2.hill.toFixed(2)}, R\u00B2: ${expFit2.r2.toFixed(3)}${expFit2.r2<0.7?' \u26A0':''}</div>`:''}</div></div>`;
+  sh+=`<div class="g3">${[{l:'Min',v:(expMn*100).toFixed(1)+'%',c:'var(--green)'},{l:'Max',v:(expMx*100).toFixed(1)+'%',c:'var(--red)'},{l:'Mean',v:(expAv*100).toFixed(1)+'%',c:'var(--yellow)'}].map(x=>`<div style="text-align:center"><div class="mlbl">${x.l}</div><div class="mono" style="font-size:13px;font-weight:700;color:${x.c}">${x.v}</div></div>`).join('')}</div>`;
+  sh+=`<div style="padding:6px;background:rgba(74,222,128,.06);border-radius:6px"><div class="mlbl">Best Combo</div><div style="font-size:10px">${E(m.d1||'D1')} ${d.d1c[ebI]} + ${E(m.d2||'D2')} ${d.d2c[ebJ]} (${E(m.u1)}/${E(m.u2)}): <span class="mono" style="font-weight:700;color:var(--green)">${(ebV*100).toFixed(1)}%</span></div></div>`;
+  if(expBliss!==null){const ebc=expBliss>.05?'var(--cyan)':expBliss<-.05?'var(--red)':'var(--txtM)',ebl=expBliss>.05?'Synergistic':expBliss<-.05?'Antagonistic':'Additive';sh+=`<div style="padding:6px;background:rgba(148,163,184,.04);border-radius:6px"><div class="mlbl">Bliss Excess (Exp)</div><span class="mono" style="font-size:13px;font-weight:700;color:${ebc}">${(expBliss*100).toFixed(2)}%</span> <span style="font-size:9px;color:${ebc}">${ebl}</span></div>`}
+  else{sh+=`<div style="font-size:9px;color:var(--txtD)">Include 0 concentration for both drugs to compute Bliss from experimental data</div>`}
+  sh+='</div>';
+  // Populate editable fields
+  $('ed1').value=m.d1||'';$('ed2').value=m.d2||'';$('ecl').value=m.cl||'';
+  $('ec1prev').innerHTML=d.d1M.map(c=>`<span class="ctag">${fC(c)}</span>`).join('');
+  $('ec2prev').innerHTML=d.d2M.map(c=>`<span class="ctag">${fC(c)}</span>`).join('');
+  // Set drug axis labels
+  const d2lbl=$('exp-hm-d2lbl'),d1lbl=$('exp-hm-d1lbl');
+  if(d2lbl)d2lbl.textContent=(m.d2||'D2')+' →';
+  if(d1lbl)d1lbl.textContent=(m.d1||'D1')+' ↓';
+  // Draw full parameter panel
+  drawExpParamsPanel('exp-params-wrap',d,m,expIC1,expIC2,expFit1,expFit2,expMn,expMx,expAv,ebI,ebJ,ebV,expBliss,expHSA,expZIP,expLoewe);
+  eCR();
+}
+
+// ================================================================ RUN EXPERIMENTAL SIMULATION
+async function runExp(){
+  if(!expD)return;const d1=$('ed1').value.trim(),d2=$('ed2').value.trim(),cl=$('ecl').value.trim();
+  if(!d1||!d2||!cl){alert('Please fill Drug 1, Drug 2, and Cell Line');return}
+  const c1=expD.d1M.filter(c=>c>0),c2=expD.d2M.filter(c=>c>0);
+  const cv=[];if($('ec1').checked)cv.push(1);if($('ec2').checked)cv.push(2);if($('ec3').checked)cv.push(3);
+  $('e-run').disabled=true;$('e-run').innerHTML='<span class="spinner"></span> Running...';$('e-st').textContent=`${c1.length*c2.length} preds...`;
+  const t0=Date.now();
+  try{
+    const r=await postAPI('/api/matrix',{drug1:d1,drug2:d2,cellLine:cl,concs1:c1,concs2:c2});
+    let cmp=null;if(cv.length)try{cmp=await postAPI('/api/synergy_scores',{drug1:d1,drug2:d2,cellLine:cl,models:cv})}catch(e){console.warn(e)}
+    $('e-st').textContent=`Done ${((Date.now()-t0)/1000).toFixed(1)}s`;
+    showExpResults(r,cmp,d1,d2,cl);
+  }catch(e){$('e-st').innerHTML=`<span style="color:var(--red)">${E(e.message)}</span>`}
+  finally{$('e-run').disabled=false;$('e-run').innerHTML='&#9654; Run Simulation &amp; Compare';eCR()}
+}
+
+function showExpResults(sim,cmp,d1,d2,cl){
+  const resEl=$('e-res');resEl.style.display='block';
+  const a1=expD.d1M,a2=expD.d2M;
+  // Check if experimental data includes 0 concentrations
+  const hasZ1=expD.d1c[0]===0 || expD.d1c[0]===0.0;
+  const hasZ2=expD.d2c[0]===0 || expD.d2c[0]===0.0;
+  const fm=buildFM(sim,a1,a2,hasZ1,hasZ2);
+  // Full sim results
+  let h=renderFullResults(sim,fm,d1,d2,cl,cmp,'exp');
+  // Build experimental full matrix with zeros matching simulation
+  const expFrac=expD.mat.map(r=>r.map(v=>v/100));
+  let expFull=expFrac.map(r=>[...r]);
+  let expC1=[...expD.d1c], expC2=[...expD.d2c];
+  // Add zero rows/cols to experimental to match simulation's full matrix
+  if(hasZ2 && expC2[0]!==0){expC2=[0,...expC2];for(let i=0;i<expFull.length;i++)expFull[i]=[1,...expFull[i]]}
+  if(hasZ1 && expC1[0]!==0){expC1=[0,...expC1];expFull=[[...Array(expC2.length)].map(()=>1),...expFull]}
+  // If sim has zeros but exp doesn't, add control rows to exp
+  if(!hasZ1 && !hasZ2) {
+    // Use simulation mono values for zero rows/cols if available
+    if(fm.c1[0]===0){expC1=[0,...expC1];const zr=fm.c2.map((_,j)=>fm.c2[j]===0?1:sim.mono2[j-(fm.c2[0]===0?1:0)]||1);expFull=[zr,...expFull]}
+    if(fm.c2[0]===0){expC2=[0,...expC2];for(let i=0;i<expFull.length;i++)expFull[i]=[expC1[i]===0?1:(sim.mono1[i-(expC1[0]===0?1:0)]||1),...expFull[i]]}
+  }
+
+  const n1=Math.min(expFull.length,fm.matrix.length), n2=Math.min(expFull[0]?.length||0,fm.matrix[0]?.length||0);
+
+  h+=`<div class="card"><div class="stitle" style="display:flex;justify-content:space-between;align-items:center"><span><span>&#9632;</span> Experiment vs Simulation</span><span style="display:flex;gap:3px"><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportHeatmapAsCSV('cmp-exp-hm','experimental_hm')" title="Export Exp heatmap CSV">Exp CSV</button><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportHeatmapAsCSV('cmp-sim-hm','simulated_hm')" title="Export Sim heatmap CSV">Sim CSV</button><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportHeatmapAsCSV('cmp-diff-hm','difference_hm')" title="Export Diff heatmap CSV">Diff CSV</button><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportCardAsPNG('cmp-exp-hm','exp_vs_sim')" title="Export all 3 heatmaps as PNG">PNG</button></span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+      <div><div style="text-align:center;font-size:10px;color:var(--orange);font-weight:600;margin-bottom:4px">Experimental</div><div id="cmp-exp-hm"></div></div>
+      <div><div style="text-align:center;font-size:10px;color:var(--cyan);font-weight:600;margin-bottom:4px">Simulated (ViabNet)</div><div id="cmp-sim-hm"></div></div>
+      <div><div style="text-align:center;font-size:10px;color:var(--txtM);font-weight:600;margin-bottom:4px">Difference (Exp-Sim)</div><div id="cmp-diff-hm"></div></div>
+    </div></div>`;
+  h+=`<div class="card"><div class="stitle" style="display:flex;justify-content:space-between;align-items:center"><span><span>&#9670;</span> Correlation</span><span style="display:flex;gap:3px"><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportCanvasAsPNG('corr-cv','correlation')" title="Export correlation plot PNG">PNG</button></span></div><div class="g2"><div><canvas id="corr-cv" width="380" height="380"></canvas></div><div id="corr-st"></div></div></div>`;
+  // Overlaid dose-response
+  h+=`<div class="card"><div class="stitle" style="display:flex;justify-content:space-between;align-items:center"><span><span>&#9670;</span> Dose-Response Overlay (Exp vs Sim)</span><span style="display:flex;gap:3px"><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportCanvasAsPNG('dr-ov-1','DR_overlay_D1')" title="Export D1 dose-response PNG">D1 PNG</button><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportCanvasAsPNG('dr-ov-2','DR_overlay_D2')" title="Export D2 dose-response PNG">D2 PNG</button></span></div><div class="g2"><div><div style="font-size:11px;font-weight:600;margin-bottom:4px">${E(d1)}</div><canvas id="dr-ov-1" width="460" height="260"></canvas><div id="dr-ov-1-info" style="margin-top:4px"></div></div><div><div style="font-size:11px;font-weight:600;margin-bottom:4px">${E(d2)}</div><canvas id="dr-ov-2" width="460" height="260"></canvas><div id="dr-ov-2-info" style="margin-top:4px"></div></div></div></div>`;
+  // Concentration-dependent Bliss/HSA
+  h+=`<div class="card"><div class="stitle" style="display:flex;justify-content:space-between;align-items:center"><span><span>&#9670;</span> Concentration-Dependent Synergy (ViabNet)</span><span style="display:flex;gap:3px"><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportHeatmapAsCSV('bliss-hm-wrap','bliss_synergy')" title="Export Bliss CSV">Bliss CSV</button><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportHeatmapAsCSV('hsa-hm-wrap','hsa_synergy')" title="Export HSA CSV">HSA CSV</button><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportCardAsPNG('bliss-hm-wrap','synergy_heatmaps')" title="Export synergy heatmaps PNG">PNG</button></span></div><div class="g2"><div id="bliss-hm-wrap"></div><div id="hsa-hm-wrap"></div></div></div>`;
+  h+=`<div class="card"><div class="stitle" style="display:flex;justify-content:space-between;align-items:center"><span><span>&#9776;</span> Side-by-Side Table</span><span style="display:flex;gap:3px"><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportHeatmapAsCSV('cmp-tbl','comparison_table')" title="Export comparison table CSV">CSV</button><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportCardAsPNG('cmp-tbl','comparison_table')" title="Export comparison table PNG">PNG</button></span></div><div style="overflow-x:auto" id="cmp-tbl"></div></div>`;
+  resEl.innerHTML=h;
+
+  // Render
+  setTimeout(()=>{
+    bindCanvases(sim,a1,a2,d1,d2,'exp');
+    // Use full matrices (with zeros) for comparison heatmaps
+    drawHM('cmp-exp-hm',{matrix:expFull.slice(0,n1).map(r=>r.slice(0,n2)),c1:fm.c1.slice(0,n1),c2:fm.c2.slice(0,n2)},d1,d2);
+    drawHM('cmp-sim-hm',{matrix:fm.matrix.slice(0,n1).map(r=>r.slice(0,n2)),c1:fm.c1.slice(0,n1),c2:fm.c2.slice(0,n2)},d1,d2);
+    drawDiffHM('cmp-diff-hm',expFull,fm.matrix,fm.c1,fm.c2,n1,n2);
+    // Correlation uses only non-zero concentration points
+    const expNZ=expFrac, simNZ=sim.matrix;
+    const nn1=Math.min(expNZ.length,simNZ.length),nn2=Math.min(expNZ[0]?.length||0,simNZ[0]?.length||0);
+    drawCorr(expNZ,simNZ,nn1,nn2);
+    // Overlaid dose-response with Hill fits
+    const expMono1=expD.mat.map((r,i)=>r[0]/100).filter((_,i)=>expD.d1c[i]>0||expD.d1c[0]===0);
+    const expMono2=expD.mat[0]?.map(v=>v/100)||[];
+    // Extract experimental mono from first col (drug2=0) and first row (drug1=0)
+    const expC1=expD.d1M, expC2=expD.d2M;
+    const expM1=expD.d1c[0]===0?expD.mat.slice(1).map(r=>r[0]/100):expD.mat.map(r=>r[0]/100);
+    const expM1C=expD.d1c[0]===0?expD.d1M.slice(1):expD.d1M;
+    const expM2=expD.d2c[0]===0?expD.mat[0].slice(1).map(v=>v/100):expD.mat[0].map(v=>v/100);
+    const expM2C=expD.d2c[0]===0?expD.d2M.slice(1):expD.d2M;
+    const simC1=sim.concs1_uM.map(c=>c*1e-6), simC2=sim.concs2_uM.map(c=>c*1e-6);
+    const fits1=drawDROverlay('dr-ov-1',expM1C,expM1,simC1,sim.mono1,d1,'#f97316','#22d3ee');
+    const fits2=drawDROverlay('dr-ov-2',expM2C,expM2,simC2,sim.mono2,d2,'#f97316','#a78bfa');
+    // Hill fit info
+    if(fits1){
+      let info='<div style="font-size:10px;color:var(--txtD)">';
+      if(fits1.fitExp)info+=`<span style="color:var(--orange)">Exp IC50: ${fC(fits1.fitExp.ic50)}, Hill: ${fits1.fitExp.hill.toFixed(2)}</span> `;
+      if(fits1.fitSim)info+=`<span style="color:var(--cyan)">Sim IC50: ${fC(fits1.fitSim.ic50)}, Hill: ${fits1.fitSim.hill.toFixed(2)}</span>`;
+      info+='</div>';$('dr-ov-1-info').innerHTML=info;
+    }
+    if(fits2){
+      let info='<div style="font-size:10px;color:var(--txtD)">';
+      if(fits2.fitExp)info+=`<span style="color:var(--orange)">Exp IC50: ${fC(fits2.fitExp.ic50)}, Hill: ${fits2.fitExp.hill.toFixed(2)}</span> `;
+      if(fits2.fitSim)info+=`<span style="color:var(--cyan)">Sim IC50: ${fC(fits2.fitSim.ic50)}, Hill: ${fits2.fitSim.hill.toFixed(2)}</span>`;
+      info+='</div>';$('dr-ov-2-info').innerHTML=info;
+    }
+    // Concentration-dependent Bliss/HSA from ViabNet
+    const synMetrics=calcConcBliss(sim.mono1,sim.mono2,sim.matrix);
+    drawSynergyHM('bliss-hm-wrap',synMetrics.bliss,sim.concs1_uM,sim.concs2_uM,'Bliss Excess (ViabNet)');
+    drawSynergyHM('hsa-hm-wrap',synMetrics.hsa,sim.concs1_uM,sim.concs2_uM,'HSA Excess (ViabNet)');
+
+    drawCmpTbl(expFull,{matrix:fm.matrix,concs1_uM:fm.c1,concs2_uM:fm.c2},n1,n2,d1,d2);
+  },80);
+  resEl.scrollIntoView({behavior:'smooth'});
+}
+
+// ================================================================ DIFF HEATMAP
+function drawDiffHM(id,eM,sM,c1,c2,n1,n2){const el=$(id);if(!el)return;let h=`<div class="hmg" style="grid-template-columns:40px repeat(${n2},1fr)"><div class="hml"></div>`;for(let j=0;j<n2;j++)h+=`<div class="hml">${fS(c2[j])}</div>`;for(let i=0;i<n1;i++){h+=`<div class="hml">${fS(c1[i])}</div>`;for(let j=0;j<n2;j++){const d=(eM[i][j]-sM[i][j])*100,p=d.toFixed(0),bg=d>0?`rgba(251,113,133,${Math.min(1,Math.abs(d)/30)})`:d<0?`rgba(96,165,250,${Math.min(1,Math.abs(d)/30)})`:'rgba(148,163,184,.1)',tc=Math.abs(d)>20?'#fff':'var(--txt)';h+=`<div class="hmc" style="background:${bg};color:${tc}" title="Diff: ${d>0?'+':''}${d.toFixed(1)}%">${d>0?'+':''}${p}</div>`}}h+='</div>';
+  h+=`<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px"><span style="font-size:8px;color:var(--blue)">Sim higher</span><div style="width:100px;height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(96,165,250,.8),rgba(148,163,184,.15),rgba(251,113,133,.8))"></div><span style="font-size:8px;color:var(--red)">Exp higher</span></div>`;
+  el.innerHTML=h}
+
+// ================================================================ CORRELATION (ENHANCED)
+function drawCorr(eM,sM,n1,n2){
+  const pts=[];for(let i=0;i<n1;i++)for(let j=0;j<n2;j++)pts.push({e:eM[i][j]*100,s:sM[i][j]*100});
+  const cv=$('corr-cv');if(!cv)return;
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height,p={l:45,r:15,t:15,b:45},pw=W-p.l-p.r,ph=H-p.t-p.b;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(148,163,184,.1)';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const x=p.l+pw*i/4,y=p.t+ph*i/4;ctx.beginPath();ctx.moveTo(p.l,y);ctx.lineTo(W-p.r,y);ctx.stroke();ctx.beginPath();ctx.moveTo(x,p.t);ctx.lineTo(x,H-p.b);ctx.stroke()}
+  ctx.fillStyle='#64748b';ctx.font='9px "JetBrains Mono"';ctx.textAlign='right';
+  for(let i=0;i<=4;i++)ctx.fillText(i*25+'%',p.l-5,p.t+ph*(1-i/4)+3);
+  ctx.textAlign='center';for(let i=0;i<=4;i++)ctx.fillText(i*25+'%',p.l+pw*i/4,H-p.b+14);
+  ctx.font='10px "DM Sans"';ctx.fillText('Simulated (%)',W/2,H-6);
+  ctx.save();ctx.translate(12,H/2);ctx.rotate(-Math.PI/2);ctx.fillText('Experimental (%)',0,0);ctx.restore();
+  // Identity line
+  ctx.strokeStyle='rgba(250,204,21,.3)';ctx.setLineDash([5,3]);ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(p.l,p.t+ph);ctx.lineTo(p.l+pw,p.t);ctx.stroke();ctx.setLineDash([]);
+  // Points
+  ctx.fillStyle='rgba(34,211,238,.7)';
+  for(const pt of pts){ctx.beginPath();ctx.arc(p.l+pw*pt.s/100,p.t+ph*(1-pt.e/100),3.5,0,Math.PI*2);ctx.fill()}
+  // Linear regression line
+  const eA=pts.map(p=>p.e),sA=pts.map(p=>p.s);
+  const mE=eA.reduce((a,b)=>a+b,0)/eA.length,mS=sA.reduce((a,b)=>a+b,0)/sA.length;
+  let nm=0,dE=0,dS=0;for(let i=0;i<pts.length;i++){nm+=(eA[i]-mE)*(sA[i]-mS);dE+=(eA[i]-mE)**2;dS+=(sA[i]-mS)**2}
+  const slope=dS?nm/dS:1, intercept=mE-slope*mS;
+  ctx.strokeStyle='rgba(34,211,238,.4)';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(p.l+pw*0/100,p.t+ph*(1-(slope*0+intercept)/100));ctx.lineTo(p.l+pw,p.t+ph*(1-(slope*100+intercept)/100));ctx.stroke();ctx.setLineDash([]);
+
+  // Compute all statistics
+  const pcc=dE&&dS?nm/Math.sqrt(dE*dS):0;
+  const r2=pcc*pcc;
+  const mae=pts.reduce((a,p)=>a+Math.abs(p.e-p.s),0)/pts.length;
+  const rmse=Math.sqrt(pts.reduce((a,p)=>a+(p.e-p.s)**2,0)/pts.length);
+  // Spearman rank correlation
+  const spearman=calcSpearman(eA,sA);
+  // Concordance Correlation Coefficient (CCC)
+  const ccc=calcCCC(eA,sA,mE,mS,dE,dS,nm);
+  // Bias
+  const bias=mS-mE;
+
+  let sh=`<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">`;
+  // Primary metrics
+  sh+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">`;
+  sh+=`<div style="padding:10px;background:rgba(34,211,238,.06);border-radius:6px;border:1px solid rgba(34,211,238,.15)"><div class="mlbl">Pearson (PCC)</div><div class="mono" style="font-size:22px;font-weight:800;color:${pcc>.8?'var(--green)':pcc>.5?'var(--yellow)':'var(--red)'}">${pcc.toFixed(4)}</div></div>`;
+  sh+=`<div style="padding:10px;background:rgba(167,139,250,.06);border-radius:6px;border:1px solid rgba(167,139,250,.15)"><div class="mlbl">Spearman (rho)</div><div class="mono" style="font-size:22px;font-weight:800;color:${spearman>.8?'var(--green)':spearman>.5?'var(--yellow)':'var(--red)'}">${spearman.toFixed(4)}</div></div>`;
+  sh+=`</div>`;
+  sh+=`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">`;
+  sh+=`<div style="padding:8px;background:rgba(148,163,184,.04);border-radius:6px"><div class="mlbl">R-squared</div><div class="mono" style="font-size:15px;font-weight:700">${r2.toFixed(4)}</div></div>`;
+  sh+=`<div style="padding:8px;background:rgba(148,163,184,.04);border-radius:6px"><div class="mlbl">CCC</div><div class="mono" style="font-size:15px;font-weight:700;color:${ccc>.8?'var(--green)':ccc>.5?'var(--yellow)':'var(--red)'}">${ccc.toFixed(4)}</div></div>`;
+  sh+=`<div style="padding:8px;background:rgba(148,163,184,.04);border-radius:6px"><div class="mlbl">Bias (Sim-Exp)</div><div class="mono" style="font-size:15px;font-weight:700;color:${bias>0?'var(--blue)':'var(--red)'}">${bias>0?'+':''}${bias.toFixed(2)}%</div></div>`;
+  sh+=`</div>`;
+  sh+=`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">`;
+  sh+=`<div style="padding:8px;background:rgba(148,163,184,.04);border-radius:6px"><div class="mlbl">MAE</div><div class="mono" style="font-size:15px;font-weight:700">${mae.toFixed(2)}%</div></div>`;
+  sh+=`<div style="padding:8px;background:rgba(148,163,184,.04);border-radius:6px"><div class="mlbl">RMSE</div><div class="mono" style="font-size:15px;font-weight:700">${rmse.toFixed(2)}%</div></div>`;
+  sh+=`<div style="padding:8px;background:rgba(148,163,184,.04);border-radius:6px"><div class="mlbl">N points</div><div class="mono" style="font-size:15px;font-weight:700">${pts.length}</div></div>`;
+  sh+=`</div>`;
+  sh+=`<div style="font-size:9px;color:var(--txtD)"><span style="display:inline-block;width:8px;height:2px;background:rgba(250,204,21,.5);margin-right:3px"></span> Identity  <span style="display:inline-block;width:8px;height:2px;background:rgba(34,211,238,.5);margin-left:8px;margin-right:3px"></span> Regression (y=${slope.toFixed(2)}x${intercept>=0?'+':''}${intercept.toFixed(1)})</div>`;
+  sh+=`</div>`;
+  $('corr-st').innerHTML=sh;
+}
+
+// Spearman rank correlation
+function calcSpearman(a,b){
+  const n=a.length;
+  const rankA=getRanks(a),rankB=getRanks(b);
+  let d2=0;for(let i=0;i<n;i++)d2+=(rankA[i]-rankB[i])**2;
+  return 1-6*d2/(n*(n*n-1));
+}
+function getRanks(arr){
+  const sorted=arr.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v);
+  const ranks=new Array(arr.length);
+  for(let i=0;i<sorted.length;){
+    let j=i;while(j<sorted.length&&sorted[j].v===sorted[i].v)j++;
+    const avgRank=(i+j-1)/2+1;
+    for(let k=i;k<j;k++)ranks[sorted[k].i]=avgRank;
+    i=j;
+  }
+  return ranks;
+}
+
+// Concordance Correlation Coefficient
+function calcCCC(eA,sA,mE,mS,dE,dS,cov){
+  const n=eA.length;
+  const varE=dE/n,varS=dS/n,covES=cov/n;
+  return 2*covES/(varE+varS+(mE-mS)**2)||0;
+}
+
+// ================================================================ HILL EQUATION IC50 FITTING
+function hillFit(concs,viabs){
+  // 4-parameter logistic: f(x) = bottom + (top-bottom)/(1+(x/IC50)^hillSlope)
+  const posC=[], posV=[];
+  for(let i=0;i<concs.length;i++){if(concs[i]>0){posC.push(concs[i]);posV.push(viabs[i])}}
+  if(posC.length<3)return null;
+
+  const top=Math.max(...posV), bottom=Math.min(...posV);
+  if(top-bottom<0.05)return null; // no dose response
+
+  let bestIC50=null, bestHill=1, bestErr=Infinity, bestTop=top, bestBottom=bottom;
+  const logMin=Math.log10(posC[0]),logMax=Math.log10(posC[posC.length-1]);
+  // Also search over top and bottom slightly to handle noise
+  for(let li=0;li<=20;li++){
+    const ic50=Math.pow(10,logMin+(logMax-logMin)*li/20);
+    for(let h=0.3;h<=4;h+=0.3){
+      for(let tb=0;tb<3;tb++){
+        const t=tb===0?top:tb===1?posV[0]:Math.max(posV[0],posV[1]||posV[0]);
+        const b=tb===0?bottom:tb===1?posV[posV.length-1]:Math.min(posV[posV.length-2]||posV[posV.length-1],posV[posV.length-1]);
+        let err=0;for(let i=0;i<posC.length;i++){const pred=b+(t-b)/(1+Math.pow(posC[i]/ic50,h));err+=(pred-posV[i])**2}
+        if(err<bestErr){bestErr=err;bestIC50=ic50;bestHill=h;bestTop=t;bestBottom=b}
+      }
+    }
+  }
+  // Refine
+  if(bestIC50){
+    for(let r=0;r<3;r++){
+      const step=Math.pow(10,(logMax-logMin)/40/(r+1));
+      const hStep=0.1/(r+1);
+      for(let f=-5;f<=5;f++){
+        const ic50=bestIC50*Math.pow(step,f);
+        for(let dh=-3;dh<=3;dh++){
+          const h=bestHill+dh*hStep;if(h<=0)continue;
+          let err=0;for(let i=0;i<posC.length;i++){const pred=bestBottom+(bestTop-bestBottom)/(1+Math.pow(posC[i]/ic50,h));err+=(pred-posV[i])**2}
+          if(err<bestErr){bestErr=err;bestIC50=ic50;bestHill=h}
+        }
+      }
+    }
+  }
+  // Compute R-squared
+  const meanV=posV.reduce((a,b)=>a+b,0)/posV.length;
+  let ssTot=0,ssRes=0;
+  for(let i=0;i<posC.length;i++){
+    const pred=bestBottom+(bestTop-bestBottom)/(1+Math.pow(posC[i]/bestIC50,bestHill));
+    ssRes+=(posV[i]-pred)**2;ssTot+=(posV[i]-meanV)**2;
+  }
+  const r2=ssTot>0?1-ssRes/ssTot:0;
+  // Generate fitted curve
+  const fitted=[];const nPts=50;
+  for(let i=0;i<nPts;i++){const logC=logMin+(logMax-logMin)*i/(nPts-1);const c=Math.pow(10,logC);const v=bestBottom+(bestTop-bestBottom)/(1+Math.pow(c/bestIC50,bestHill));fitted.push({c,v})}
+  return{ic50:bestIC50,hill:bestHill,top:bestTop,bottom:bestBottom,fitted,r2,rmse:Math.sqrt(bestErr/posC.length)};
+}
+
+// ================================================================ OVERLAID DOSE-RESPONSE (Exp + Sim)
+function drawDROverlay(canvasId,concsExp,viabsExp,concsSim,viabsSim,drugName,color1,color2){
+  const cv=$(canvasId);if(!cv)return;
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height,p={l:45,r:15,t:15,b:35},pw=W-p.l-p.r,ph=H-p.t-p.b;
+  ctx.clearRect(0,0,W,H);
+
+  const allC=[...concsExp.filter(c=>c>0),...concsSim.filter(c=>c>0)];
+  if(allC.length<2)return;
+  const lm=Math.log10(Math.min(...allC)),lx=Math.log10(Math.max(...allC));
+
+  // Grid
+  ctx.strokeStyle='rgba(148,163,184,.1)';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=p.t+ph*i/4;ctx.beginPath();ctx.moveTo(p.l,y);ctx.lineTo(W-p.r,y);ctx.stroke()}
+  ctx.fillStyle='#64748b';ctx.font='9px "JetBrains Mono"';ctx.textAlign='right';
+  for(let i=0;i<=4;i++)ctx.fillText((100-i*25)+'%',p.l-5,p.t+ph*i/4+3);
+  // IC50 line
+  ctx.strokeStyle='rgba(250,204,21,.2)';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(p.l,p.t+ph*.5);ctx.lineTo(W-p.r,p.t+ph*.5);ctx.stroke();ctx.setLineDash([]);
+
+  function plotLine(cs,vs,color,dashed){
+    const pts=cs.map((c,i)=>({c,v:vs[i]})).filter(pt=>pt.c>0);if(pts.length<2)return;
+    if(dashed)ctx.setLineDash([6,3]);else ctx.setLineDash([]);
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+    for(let i=0;i<pts.length;i++){const x=p.l+pw*(Math.log10(pts[i].c)-lm)/(lx-lm||1),y=p.t+ph*(1-pts[i].v);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
+    ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=color;
+    for(let i=0;i<pts.length;i++){const x=p.l+pw*(Math.log10(pts[i].c)-lm)/(lx-lm||1),y=p.t+ph*(1-pts[i].v);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill()}
+  }
+
+  // Hill fit curves
+  const fitExp=hillFit(concsExp,viabsExp);
+  const fitSim=hillFit(concsSim,viabsSim);
+  if(fitExp){ctx.strokeStyle=color1+'60';ctx.lineWidth=1.5;ctx.setLineDash([2,2]);ctx.beginPath();for(const pt of fitExp.fitted){const x=p.l+pw*(Math.log10(pt.c)-lm)/(lx-lm||1),y=p.t+ph*(1-pt.v);ctx.lineTo(x,y)}ctx.stroke();ctx.setLineDash([])}
+  if(fitSim){ctx.strokeStyle=color2+'60';ctx.lineWidth=1.5;ctx.setLineDash([2,2]);ctx.beginPath();for(const pt of fitSim.fitted){const x=p.l+pw*(Math.log10(pt.c)-lm)/(lx-lm||1),y=p.t+ph*(1-pt.v);ctx.lineTo(x,y)}ctx.stroke();ctx.setLineDash([])}
+
+  plotLine(concsExp,viabsExp,color1,false);
+  plotLine(concsSim,viabsSim,color2,false);
+
+  // Legend
+  ctx.font='9px "DM Sans"';ctx.textAlign='left';
+  ctx.fillStyle=color1;ctx.fillRect(p.l+4,p.t+4,12,3);ctx.fillText('Exp',p.l+20,p.t+8);
+  ctx.fillStyle=color2;ctx.fillRect(p.l+4,p.t+14,12,3);ctx.fillText('Sim',p.l+20,p.t+18);
+
+  // IC50 annotations
+  if(fitExp){ctx.fillStyle=color1;ctx.font='8px "JetBrains Mono"';ctx.textAlign='right';ctx.fillText('IC50='+fC(fitExp.ic50),W-p.r-2,p.t+8)}
+  if(fitSim){ctx.fillStyle=color2;ctx.font='8px "JetBrains Mono"';ctx.textAlign='right';ctx.fillText('IC50='+fC(fitSim.ic50),W-p.r-2,p.t+18)}
+
+  return{fitExp,fitSim};
+}
+
+// ================================================================ CONCENTRATION-DEPENDENT BLISS/HSA from ViabNet
+function calcConcBliss(mono1,mono2,comboMatrix){
+  // Bliss expected = mono1[i] * mono2[j], excess = expected - observed
+  const n1=mono1.length,n2=mono2.length;
+  const blissMatrix=[],hsaMatrix=[];
+  for(let i=0;i<n1;i++){
+    const bRow=[],hRow=[];
+    for(let j=0;j<n2;j++){
+      const blissExp=mono1[i]*mono2[j];
+      const hsaExp=Math.min(mono1[i],mono2[j]);
+      const obs=comboMatrix[i][j];
+      bRow.push(blissExp-obs); // positive = synergistic
+      hRow.push(hsaExp-obs);
+    }
+    blissMatrix.push(bRow);hsaMatrix.push(hRow);
+  }
+  return{bliss:blissMatrix,hsa:hsaMatrix};
+}
+
+function drawSynergyHM(id,matrix,c1,c2,label){
+  const el=$(id);if(!el)return;
+  const n1=c1.length,n2=c2.length;
+  let h=`<div style="text-align:center;font-size:10px;color:var(--txtM);margin-bottom:3px">${label}</div>`;
+  h+=`<div class="hmg" style="grid-template-columns:40px repeat(${n2},1fr)"><div class="hml"></div>`;
+  for(let j=0;j<n2;j++)h+=`<div class="hml">${fS(c2[j])}</div>`;
+  for(let i=0;i<n1;i++){h+=`<div class="hml">${fS(c1[i])}</div>`;
+    for(let j=0;j<n2;j++){
+      const v=matrix[i][j]*100;
+      const bg=v>5?`rgba(34,211,238,${Math.min(1,Math.abs(v)/30)})`:v<-5?`rgba(251,113,133,${Math.min(1,Math.abs(v)/30)})`:'rgba(148,163,184,.1)';
+      const tc=Math.abs(v)>15?'#fff':'var(--txt)';
+      h+=`<div class="hmc" style="background:${bg};color:${tc}" title="${v.toFixed(1)}%">${v.toFixed(0)}</div>`;
+    }}
+  h+='</div>';
+  h+=`<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px"><span style="font-size:8px;color:var(--red)">Antagonistic</span><div style="width:100px;height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(251,113,133,.8),rgba(148,163,184,.15),rgba(34,211,238,.8))"></div><span style="font-size:8px;color:var(--cyan)">Synergistic</span></div>`;
+  el.innerHTML=h;
+}
+
+// ================================================================ COMPARE TABLE
+function drawCmpTbl(eM,sim,n1,n2,d1,d2){const el=$('cmp-tbl');if(!el)return;let h='<table class="dtbl"><thead><tr><th>Conc</th>';for(let j=0;j<n2;j++)h+=`<th class="mono" colspan="2" style="text-align:center;font-size:8px">${fS(sim.concs2_uM[j])}</th>`;h+='</tr><tr><th></th>';for(let j=0;j<n2;j++)h+=`<th style="font-size:8px;color:var(--orange)">Exp</th><th style="font-size:8px;color:var(--cyan)">Sim</th>`;h+='</tr></thead><tbody>';for(let i=0;i<n1;i++){h+=`<tr><td class="mono" style="font-weight:600;color:var(--cyan);font-size:10px">${fS(sim.concs1_uM[i])}</td>`;for(let j=0;j<n2;j++){const ev=(eM[i][j]*100).toFixed(1),sv=(sim.matrix[i][j]*100).toFixed(1),diff=Math.abs(eM[i][j]-sim.matrix[i][j])*100;const bg=diff>20?'rgba(251,113,133,.08)':diff>10?'rgba(250,204,21,.06)':'';h+=`<td class="mono" style="font-size:10px;color:var(--orange);background:${bg}">${ev}%</td><td class="mono" style="font-size:10px;color:var(--cyan);background:${bg}">${sv}%</td>`}h+='</tr>'}h+='</tbody></table>';el.innerHTML=h}
+
+// ================================================================ DOE TAB
+const DOE_OBJ_IDS=['balanced','synergy','surface','uncertainty','maxkill','doptimal'];
+const DOE_OBJ_LABELS={balanced:'Balanced',synergy:'Synergy Discovery',surface:'Surface Mapping',uncertainty:'Uncertainty Reduction',maxkill:'Max Kill',doptimal:'D-optimal'};
+const DOE_OBJ_COLORS={balanced:'#22d3ee',synergy:'#4ade80',surface:'#a78bfa',uncertainty:'#facc15',maxkill:'#fb7185',doptimal:'#f97316'};
+const DOE_ALG_IDS=['model_guided','bayesian','lhs','uniform','sobol','minimax','imse_gp'];
+const DOE_ALG_LABELS={model_guided:'Model-guided',bayesian:'Bayesian Optimal',lhs:'Latin Hypercube',uniform:'Uniform Grid',sobol:'Sobol Sequence',minimax:'Minimax',imse_gp:'Integrated-variance (GP)'};
+const DOE_ALG_COLORS={model_guided:'#22d3ee',bayesian:'#4ade80',lhs:'#a78bfa',uniform:'#60a5fa',sobol:'#f97316',minimax:'#fb7185',imse_gp:'#2dd4bf'};
+// Algorithms that ignore objective (pure space-filling)
+const DOE_ALG_NO_OBJ=new Set(['lhs','uniform','sobol']);
+
+function doeEvents(){
+  ['dd1','dd2','dcl','dr1lo','dr1hi','dr2lo','dr2hi','dpcols','dprows'].forEach(id=>{
+    $(id).addEventListener('input',dCR);$(id).addEventListener('change',dCR);
+  });
+  DOE_OBJ_IDS.forEach(o=>$('dobj-'+o).addEventListener('change',dCR));
+  DOE_ALG_IDS.forEach(a=>$('dalg-'+a).addEventListener('change',dCR));
+  ['dpcols','dprows'].forEach(id=>$(id).addEventListener('input',()=>{
+    const r=parseInt($('dprows').value)||0,c=parseInt($('dpcols').value)||0;
+    $('dwell').textContent=`= ${r*c} wells`;
+  }));
+  $('d-run').onclick=runDOE;
+}
+
+function _getSelectedObjectives(){return DOE_OBJ_IDS.filter(o=>$('dobj-'+o).checked)}
+function _getSelectedAlgorithms(){return DOE_ALG_IDS.filter(a=>$('dalg-'+a).checked)}
+
+function dCR(){
+  const d1=$('dd1').value.trim(),d2=$('dd2').value.trim(),cl=$('dcl').value.trim();
+  const r1lo=parseFloat($('dr1lo').value),r1hi=parseFloat($('dr1hi').value);
+  const r2lo=parseFloat($('dr2lo').value),r2hi=parseFloat($('dr2hi').value);
+  const objs=_getSelectedObjectives(),algs=_getSelectedAlgorithms();
+  // Need at least one alg; need at least one obj unless all algs are space-filling
+  const needObj=algs.some(a=>!DOE_ALG_NO_OBJ.has(a));
+  const ok=d1&&d2&&cl&&r1lo>0&&r1hi>r1lo&&r2lo>0&&r2hi>r2lo&&algs.length>0&&(!needObj||objs.length>0);
+  $('d-run').disabled=!ok;
+}
+
+let _lastDOEResult=null;
+
+async function runDOE(){
+  const objs=_getSelectedObjectives(),algs=_getSelectedAlgorithms();
+  // For space-filling algs, send at least "balanced" so the backend has something
+  const sendObjs=objs.length>0?objs:['balanced'];
+  const nDesigns=algs.reduce((n,a)=>n+(DOE_ALG_NO_OBJ.has(a)?1:sendObjs.length),0);
+  $('d-run').disabled=true;$('d-run').innerHTML='<span class="spinner"></span> Computing...';
+  $('d-st').textContent=`Generating ${nDesigns} design${nDesigns>1?'s':''}...`;
+  const t0=Date.now();
+  try{
+    const sp=$('dspacing').value;
+    const body={
+      drug1:$('dd1').value.trim(), drug2:$('dd2').value.trim(), cellLine:$('dcl').value.trim(),
+      rows:parseInt($('dprows').value)||8, cols:parseInt($('dpcols').value)||12,
+      concRange1:[parseFloat($('dr1lo').value),parseFloat($('dr1hi').value)],
+      concRange2:[parseFloat($('dr2lo').value),parseFloat($('dr2hi').value)],
+      tolerance:parseFloat($('dtol').value)||10,
+      objectives:sendObjs, algorithms:algs, doseSpacing:sp==='serial'?'serial':sp,
+      dilutionRatio:parseFloat($('ddilr').value)||3,
+      controlWells:$('dctrl').value
+    };
+    const r=await postAPI('/api/doe',body);
+    _lastDOEResult=r;
+    $('d-st').textContent=`Done ${((Date.now()-t0)/1000).toFixed(1)}s (${r.designKeys.length} designs)`;
+    $('d-res').style.display='block';
+    $('d-res').innerHTML=renderDOEMulti(r);
+    setTimeout(()=>drawAllDOE(r),50);
+    $('d-res').scrollIntoView({behavior:'smooth'});
+  }catch(e){$('d-st').innerHTML=`<span style="color:var(--red)">${E(e.message)}</span>`}
+  finally{$('d-run').disabled=false;$('d-run').innerHTML='&#9881; Generate Design';dCR()}
+}
+
+function _designLabel(key,r){
+  const [alg,obj]=key.split('__');
+  const al=r.algorithmLabels?.[alg]||DOE_ALG_LABELS[alg]||alg;
+  const ol=DOE_OBJ_LABELS[obj]||obj;
+  return DOE_ALG_NO_OBJ.has(alg)?al:`${al} + ${ol}`;
+}
+function _designColor(key){
+  const [alg,obj]=key.split('__');
+  return DOE_ALG_NO_OBJ.has(alg)?(DOE_ALG_COLORS[alg]||'var(--txt)'):(DOE_OBJ_COLORS[obj]||DOE_ALG_COLORS[alg]||'var(--txt)');
+}
+
+const DOE_METRIC_TIPS={
+  meanViability:'Average predicted cell viability across all combination wells (lower = more cytotoxic)',
+  minViability:'Lowest predicted viability in any well (lower = strongest drug effect found)',
+  meanBliss:'Average Bliss independence excess (positive = synergistic, negative = antagonistic)',
+  maxBliss:'Highest Bliss excess in any well (most synergistic point found)',
+  meanHSA:'Average Highest Single Agent excess (positive = combination better than either drug alone)',
+  maxHSA:'Highest HSA excess in any well',
+  meanStd:'Average model prediction uncertainty across wells (lower = more confident predictions)',
+  maxStd:'Highest model uncertainty in any well',
+  synergisticWells:'Number of wells with Bliss excess > 5% (predicted synergistic combinations)',
+  surfaceCoverage:'Standard deviation of viabilities — higher means the design captures more of the response range',
+  doseSpread1:'Drug 1 dose range coverage in log10 decades (higher = wider spread)',
+  doseSpread2:'Drug 2 dose range coverage in log10 decades (higher = wider spread)',
+};
+function renderDOEMulti(r){
+  const keys=r.designKeys,multi=keys.length>1;let h='';
+
+  // Comparison table
+  if(multi&&r.comparison){
+    const cmp=r.comparison;
+    h+=`<div class="card"><div class="stitle"><span>&#9670;</span> Design Comparison (${keys.length} designs)</div>`;
+    h+=`<div style="font-size:11px;color:var(--txtM);margin-bottom:10px">${E(r.drug1)} + ${E(r.drug2)} on ${E(r.cellLine)} &mdash; ${r.rows}&times;${r.cols} plate</div>`;
+    h+=`<div style="overflow-x:auto"><table class="dtbl"><thead><tr><th style="text-align:left">Metric</th>`;
+    for(const k of keys)h+=`<th style="color:${_designColor(k)};font-size:9px;white-space:nowrap">${_designLabel(k,r)}</th>`;
+    h+=`</tr></thead><tbody>`;
+    for(const mk of cmp.metricNames){
+      const dir=cmp.betterDirection[mk];
+      const vals=keys.map(k=>cmp.designs[k][mk]);
+      const best=dir==='higher'?Math.max(...vals):Math.min(...vals);
+      h+=`<tr><td style="font-size:10px;font-weight:600;cursor:help" title="${DOE_METRIC_TIPS[mk]||''}">${cmp.metricLabels[mk]||mk}</td>`;
+      for(let i=0;i<keys.length;i++){
+        const v=vals[i],isBest=v===best;
+        const fmt=typeof v==='number'?(Math.abs(v)<0.01&&v!==0?v.toExponential(2):Number.isInteger(v)?v:v.toFixed(4)):v;
+        h+=`<td class="mono" style="font-size:10px;${isBest?'color:var(--green);font-weight:700':'color:var(--txt)'}">${fmt}${isBest?' *':''}</td>`;
+      }
+      h+=`</tr>`;
+    }
+    h+=`</tbody></table></div>`;
+    h+=`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span style="font-size:9px;color:var(--txtD)">* = best for that metric across all designs</span><button class="btn btn-s" style="font-size:9px;padding:3px 8px" onclick="downloadDOEComparison()">&#11015; Export CSV</button></div></div>`;
+  }
+
+  // Surface plot with dose-selection overlay
+  if(r.surface){
+    h+=`<div class="card"><div class="stitle"><span title="ViabNet-predicted viability surface with dose selections from each algorithm overlaid as markers">&#9632;</span> <span title="The heatmap shows predicted viability across the full concentration range. Colored markers show which doses each design selected.">Predicted Surface &amp; Dose Selection Overlay</span></div>`;
+    h+=`<div style="font-size:10px;color:var(--txtM);margin-bottom:6px">Colored markers show dose selections. Use toolbar icons to save PNG, zoom, or reset. Drag to rotate 3D.</div>`;
+    h+=`<div id="doe-surface-2d" style="width:100%;height:520px;margin-bottom:8px"></div>`;
+    h+=`<div id="doe-surface-3d" style="width:100%;height:520px"></div>`;
+    h+=`</div>`;
+  }
+
+  // Per-design sections
+  for(const key of keys){
+    const d=r.designs[key],s=d.summary,co=_designColor(key),lb=_designLabel(key,r);
+    const pfx='doe-'+key.replace(/[^a-zA-Z0-9]/g,'-');
+
+    h+=`<div class="card" style="border-left:3px solid ${co}">`;
+    h+=`<div class="stitle"><span style="color:${co}">&#9670;</span> ${E(lb)}</div>`;
+    h+=`<div style="font-size:11px;color:var(--txtM);margin-bottom:10px">${r.rows}&times;${r.cols} plate (${s.totalWells} wells)</div>`;
+
+    h+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px">`;
+    const sm=[
+      ['Combo',s.comboWells,'var(--cyan)','Wells containing both drugs at varying concentrations'],
+      ['Mono D1',s.monoD1Wells,'var(--green)','Monotherapy control wells for Drug 1 alone'],
+      ['Mono D2',s.monoD2Wells,'var(--purple)','Monotherapy control wells for Drug 2 alone'],
+      ['Blank',s.blankWells,'var(--txtD)','Vehicle-only control wells (no drug)'],
+      ['Repl. Extra',s.replicateWells,'var(--yellow)','Additional replicate wells allocated to high-value positions'],
+      ['Synergistic',s.synergisticWells,'var(--cyan)','Wells where predicted Bliss excess > 5%'],
+      ['Tolerance',s.tolerance+'%','var(--txtM)','Measurement noise level used for replicate allocation']
+    ];
+    if(s.bestWell)sm.push(['Best',`${s.bestWell} (${(s.bestViability*100).toFixed(1)}%)`,'var(--green)','Well with lowest predicted viability (strongest combination effect)']);
+    for(const[l,v,c,t] of sm)h+=`<div title="${t||''}"><div style="font-size:8px;color:var(--txtD);font-weight:600;text-transform:uppercase">${l}</div><div class="mono" style="font-size:12px;font-weight:700;color:${c}">${v}</div></div>`;
+    h+=`</div>`;
+
+    const safeKey=key.replace(/[^a-z0-9]/gi,'_');
+    h+=`<div class="g2" style="margin-bottom:12px"><div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:10px;font-weight:600;color:var(--txtM)">Predicted Viability (with monotherapy)</span><span style="display:flex;gap:3px"><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportHeatmapAsCSV('${pfx}-hm','viability_${safeKey}')" title="Export as CSV">CSV</button><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportCardAsPNG('${pfx}-hm','viability_${safeKey}')" title="Export as PNG screenshot with labels and colors">PNG</button></span></div><div id="${pfx}-hm"></div></div>`;
+    h+=`<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span style="font-size:10px;font-weight:600;color:var(--txtM)">Bliss Excess</span><span style="display:flex;gap:3px"><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportHeatmapAsCSV('${pfx}-bliss','bliss_${safeKey}')" title="Export as CSV">CSV</button><button class="btn btn-s" style="font-size:8px;padding:2px 5px" onclick="_exportCardAsPNG('${pfx}-bliss','bliss_${safeKey}')" title="Export as PNG screenshot with labels and colors">PNG</button></span></div><div id="${pfx}-bliss"></div></div></div>`;
+
+    h+=`<div class="g2"><div><div style="font-size:10px;font-weight:600;color:var(--cyan);margin-bottom:4px">${E(r.drug1)} (${d.d1Concs.length} doses)</div>`;
+    h+=d.d1Concs.map(c=>`<span class="ctag">${fC(c)}</span>`).join('');
+    h+=`</div><div><div style="font-size:10px;font-weight:600;color:var(--purple);margin-bottom:4px">${E(r.drug2)} (${d.d2Concs.length} doses)</div>`;
+    h+=d.d2Concs.map(c=>`<span class="ctag">${fC(c)}</span>`).join('');
+    h+=`</div></div>`;
+    h+=`</div>`;
+  }
+
+  // Export section
+  h+=`<div class="card"><div class="stitle"><span>&#128190;</span> Export</div>`;
+  h+=`<div style="margin-bottom:8px"><div style="font-size:9px;color:var(--txtD);font-weight:600;text-transform:uppercase;margin-bottom:4px">Plate Maps (CSV)</div>`;
+  h+=`<div style="display:flex;gap:6px;flex-wrap:wrap">`;
+  for(const key of keys)h+=`<button class="btn btn-p" style="font-size:11px" onclick="downloadDOEcsv('${key}')">&#11015; ${E(_designLabel(key,r))}</button>`;
+  if(multi)h+=`<button class="btn btn-s" style="font-size:11px" onclick="downloadDOEComparison()">&#11015; Comparison Table</button>`;
+  h+=`</div></div>`;
+  if(r.surface){
+    h+=`<div style="margin-bottom:8px"><div style="font-size:9px;color:var(--txtD);font-weight:600;text-transform:uppercase;margin-bottom:4px">Surface Plots (PNG)</div>`;
+    h+=`<div style="display:flex;gap:6px;flex-wrap:wrap">`;
+    h+=`<button class="btn btn-s" style="font-size:11px" onclick="_exportDivAsImage('doe-surface-2d','surface_2D_${E(r.drug1)}_${E(r.drug2)}_${E(r.cellLine)}',false)">&#128247; 2D Surface</button>`;
+    h+=`<button class="btn btn-s" style="font-size:11px" onclick="_exportDivAsImage('doe-surface-3d','surface_3D_${E(r.drug1)}_${E(r.drug2)}_${E(r.cellLine)}',false)">&#128247; 3D Surface</button>`;
+    h+=`</div></div>`;
+  }
+  h+=`</div>`;
+  return h;
+}
+
+function drawAllDOE(r){
+  if(r.surface){drawDOESurface2D('doe-surface-2d',r);drawDOESurface3D('doe-surface-3d',r)}
+  for(const key of r.designKeys){
+    const d=r.designs[key],pfx='doe-'+key.replace(/[^a-zA-Z0-9]/g,'-');
+    // Build full matrix with mono rows/cols (0-dose) like simulation tab
+    const fm=_buildDOEFullMatrix(d);
+    drawHM(pfx+'-hm',fm,r.drug1,r.drug2);
+    drawSynergyHM(pfx+'-bliss',d.bliss_matrix,d.d1Concs_uM,d.d2Concs_uM,'Bliss Excess');
+  }
+}
+
+// Build full matrix with monotherapy (zero-dose) row and column
+function _buildDOEFullMatrix(d){
+  const m=d.matrix.map(r=>[...r]);
+  const c1=[0,...d.d1Concs_uM];
+  const c2=[0,...d.d2Concs_uM];
+  const m1=[1,...d.mono1];  // viability at zero D1 = 1 for the (0,0) corner
+  const m2=[1,...d.mono2];
+  // Prepend mono2 row (Drug 2 alone at each conc, Drug 1 = 0)
+  const zeroRow=c2.map((_,j)=>j===0?1:d.mono2[j-1]);
+  // Prepend mono1 column to each combo row
+  for(let i=0;i<m.length;i++){
+    m[i]=[d.mono1[i],...m[i]];
+  }
+  return{matrix:[zeroRow,...m], c1, c2, m1, m2};
+}
+
+// ---- Plotly-based surface plots ----
+const _PLOTLY_MARKER_SHAPES=['circle','diamond','square','triangle-up','cross','star'];
+const _PLOTLY_CFG={responsive:true,displayModeBar:true,displaylogo:false,
+  toImageButtonOptions:{format:'png',width:1400,height:900,scale:2}};
+
+function drawDOESurface2D(id,r){
+  const el=$(id);if(!el)return;
+  const s=r.surface;
+  const traces=[];
+  traces.push({type:'heatmap',z:s.viability,x:s.concs2,y:s.concs1,
+    colorscale:[[0,'#22d3ee'],[0.35,'#4ade80'],[0.6,'#facc15'],[1,'#fb7185']],
+    zmin:0,zmax:1.1,hovertemplate:r.drug1+': %{y:.2e} uM<br>'+r.drug2+': %{x:.2e} uM<br>Viability: %{z:.1%}<extra></extra>',
+    colorbar:{title:{text:'Viab.',font:{size:9}},tickformat:'.0%',len:0.5,thickness:8,x:1.01},showlegend:false});
+  r.designKeys.forEach((key,ki)=>{
+    const d=r.designs[key],co=_designColor(key),lb=_designLabel(key,r);
+    const c1s=d.selectedConcs1_uM||d.d1Concs_uM,c2s=d.selectedConcs2_uM||d.d2Concs_uM;
+    const xs=[],ys=[],texts=[];
+    for(const c1 of c1s)for(const c2 of c2s){ys.push(c1);xs.push(c2);texts.push(`${lb}<br>${r.drug1}: ${fS(c1)}<br>${r.drug2}: ${fS(c2)}`)}
+    traces.push({type:'scatter',mode:'markers',x:xs,y:ys,name:lb,text:texts,hovertemplate:'%{text}<extra></extra>',
+      marker:{symbol:_PLOTLY_MARKER_SHAPES[ki%_PLOTLY_MARKER_SHAPES.length],size:9,color:co,line:{color:'rgba(0,0,0,0.7)',width:1.2}},
+      legendgroup:key,showlegend:true});
+  });
+  Plotly.newPlot(el,traces,{
+    paper_bgcolor:'rgba(15,23,42,0.0)',plot_bgcolor:'rgba(15,23,42,0.9)',
+    font:{family:'DM Sans',color:'#e2e8f0',size:11},
+    title:{text:'Viability Surface (2D) — low conc at top-left',font:{size:12}},
+    xaxis:{title:r.drug2+' (uM)',type:'log',gridcolor:'rgba(148,163,184,0.1)',tickfont:{size:9},autorange:true},
+    yaxis:{title:r.drug1+' (uM)',type:'log',gridcolor:'rgba(148,163,184,0.1)',tickfont:{size:9},autorange:'reversed'},
+    showlegend:true,
+    legend:{bgcolor:'rgba(2,6,23,0.9)',bordercolor:'rgba(148,163,184,0.25)',borderwidth:1,
+            font:{size:10,color:'#e2e8f0'},yanchor:'top',y:1,xanchor:'left',x:1.08,
+            title:{text:'Designs',font:{size:10,color:'#94a3b8'}}},
+    margin:{l:60,r:10,t:35,b:50},
+  },{..._PLOTLY_CFG,modeBarButtonsToRemove:['select2d','lasso2d']});
+}
+
+function drawDOESurface3D(id,r){
+  const el=$(id);if(!el)return;
+  const s=r.surface,N1=s.concs1.length,N2=s.concs2.length;
+  const traces=[];
+  const logC1=s.concs1.map(c=>Math.log10(Math.max(c,1e-12)));
+  const logC2=s.concs2.map(c=>Math.log10(Math.max(c,1e-12)));
+  const zPct=s.viability.map(row=>row.map(v=>v*100));
+  traces.push({type:'surface',z:zPct,x:logC2,y:logC1,
+    colorscale:[[0,'#22d3ee'],[0.35,'#4ade80'],[0.6,'#facc15'],[1,'#fb7185']],
+    cmin:0,cmax:110,opacity:0.88,showscale:false,
+    hovertemplate:r.drug1+': 10<sup>%{y:.1f}</sup> uM<br>'+r.drug2+': 10<sup>%{x:.1f}</sup> uM<br>Viability: %{z:.1f}%<extra></extra>',
+    showlegend:false,contours:{z:{show:true,usecolormap:true,highlightcolor:'#fff',highlightwidth:1}}});
+  r.designKeys.forEach((key,ki)=>{
+    const d=r.designs[key],co=_designColor(key),lb=_designLabel(key,r);
+    const c1s=d.selectedConcs1_uM||d.d1Concs_uM,c2s=d.selectedConcs2_uM||d.d2Concs_uM;
+    const xs=[],ys=[],zs=[],texts=[];
+    for(const sc1 of c1s)for(const sc2 of c2s){
+      const l1=Math.log10(Math.max(sc1,1e-12)),l2=Math.log10(Math.max(sc2,1e-12));
+      let bi=0,bj=0,bd1=1e9,bd2=1e9;
+      for(let i=0;i<N1;i++){const dd=Math.abs(logC1[i]-l1);if(dd<bd1){bd1=dd;bi=i}}
+      for(let j=0;j<N2;j++){const dd=Math.abs(logC2[j]-l2);if(dd<bd2){bd2=dd;bj=j}}
+      xs.push(l2);ys.push(l1);zs.push(s.viability[bi][bj]*100+2);
+      texts.push(`${lb}<br>${r.drug1}: ${fS(sc1)}<br>${r.drug2}: ${fS(sc2)}<br>Viab: ${(s.viability[bi][bj]*100).toFixed(1)}%`);
+    }
+    traces.push({type:'scatter3d',mode:'markers',x:xs,y:ys,z:zs,name:lb,text:texts,hovertemplate:'%{text}<extra></extra>',
+      marker:{symbol:_PLOTLY_MARKER_SHAPES[ki%_PLOTLY_MARKER_SHAPES.length],size:4,color:co,line:{color:'rgba(0,0,0,0.6)',width:0.8}},
+      legendgroup:key,showlegend:true});
+  });
+  Plotly.newPlot(el,traces,{
+    paper_bgcolor:'rgba(15,23,42,0.0)',font:{family:'DM Sans',color:'#e2e8f0',size:11},
+    title:{text:'Viability Surface (3D) — drag to rotate, scroll to zoom',font:{size:12}},
+    scene:{
+      xaxis:{title:{text:r.drug2+' (log uM)',font:{size:9}},gridcolor:'rgba(148,163,184,0.15)',tickfont:{size:8},backgroundcolor:'rgba(15,23,42,0.3)'},
+      yaxis:{title:{text:r.drug1+' (log uM)',font:{size:9}},gridcolor:'rgba(148,163,184,0.15)',tickfont:{size:8},backgroundcolor:'rgba(15,23,42,0.3)'},
+      zaxis:{title:{text:'Viability %',font:{size:9}},gridcolor:'rgba(148,163,184,0.15)',tickfont:{size:8},ticksuffix:'%',range:[0,115],backgroundcolor:'rgba(15,23,42,0.3)'},
+      camera:{eye:{x:1.5,y:-1.5,z:0.8}},aspectratio:{x:1,y:1,z:0.65},bgcolor:'rgba(15,23,42,0.0)'},
+    showlegend:true,
+    legend:{bgcolor:'rgba(2,6,23,0.9)',bordercolor:'rgba(148,163,184,0.25)',borderwidth:1,
+            font:{size:10,color:'#e2e8f0'},yanchor:'top',y:0.95,xanchor:'left',x:0.01,
+            title:{text:'Designs',font:{size:10,color:'#94a3b8'}}},
+    margin:{l:0,r:0,t:35,b:0},
+  },{..._PLOTLY_CFG,modeBarButtonsToRemove:['select2d','lasso2d','sendDataToCloud']});
+}
+
+// ---- Export helpers ----
+function _askFilename(suggested,ext){
+  const name=prompt('Export filename:',suggested);
+  if(!name)return null;
+  return name.replace(/\.[^.]+$/,'')+'.'+ext;
+}
+
+function _downloadBlob(blob,fname){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=fname;a.click();URL.revokeObjectURL(a.href);
+}
+
+// PNG export via html2canvas — captures full element as screenshot
+function _exportElAsPNG(el,suggestedName,askName=true){
+  if(!el)return;
+  const fname=askName?_askFilename(suggestedName||'export','png'):((suggestedName||'export')+'.png');
+  if(!fname)return;
+  // For Plotly divs use Plotly's built-in
+  if(el._fullLayout){
+    Plotly.downloadImage(el,{format:'png',width:1400,height:900,scale:2,filename:fname.replace(/\.png$/,'')});
+    return;
+  }
+  html2canvas(el,{backgroundColor:'#0f172a',scale:2,useCORS:true,logging:false}).then(cv=>{
+    cv.toBlob(blob=>{if(blob)_downloadBlob(blob,fname)},'image/png');
+  }).catch(()=>alert('PNG export failed. Try right-click the element > Save as image.'));
+}
+
+// Shortcut: export a div by ID
+function _exportDivAsImage(divId,suggestedName,askName=true){
+  _exportElAsPNG($(divId),suggestedName,askName);
+}
+
+function _exportHeatmapAsCSV(hmDivId,suggestedName){
+  const el=$(hmDivId);if(!el)return;
+  const fname=_askFilename(suggestedName||'data','csv');if(!fname)return;
+  let csv='';
+  // Try grid-based heatmap first
+  const grid=el.querySelector('.hmg');
+  if(grid){
+    const cells=[...grid.children];
+    const cols=parseInt(grid.style.gridTemplateColumns.match(/repeat\((\d+)/)?.[1]||0);
+    if(cols){for(let i=0;i<cells.length;i+=cols+1){csv+=cells.slice(i,i+cols+1).map(c=>'"'+c.textContent.trim()+'"').join(',')+'\n'}}
+  }
+  // Try HTML table
+  if(!csv){
+    const tbl=el.querySelector('table')||el.closest('table');
+    if(tbl){tbl.querySelectorAll('tr').forEach(row=>{const vals=[];row.querySelectorAll('th,td').forEach(c=>vals.push('"'+c.textContent.replace(/"/g,'""').trim()+'"'));csv+=vals.join(',')+'\n'})}
+  }
+  // Fallback: just dump text
+  if(!csv)csv=el.textContent;
+  _downloadBlob(new Blob([csv],{type:'text/csv'}),fname);
+}
+
+function _exportHeatmapAsPNG(hmDivId,suggestedName){
+  _exportElAsPNG($(hmDivId),suggestedName,true);
+}
+
+// Export a canvas element as PNG
+function _exportCanvasAsPNG(canvasId,suggestedName){
+  const cv=$(canvasId);if(!cv||!cv.toBlob)return;
+  const fname=_askFilename(suggestedName||'chart','png');if(!fname)return;
+  cv.toBlob(blob=>{if(blob)_downloadBlob(blob,fname)},'image/png');
+}
+
+// Export the entire card (parent .card) of an element as a full PNG screenshot
+function _exportCardAsPNG(childId,suggestedName){
+  const child=$(childId);if(!child)return;
+  const card=child.closest('.card')||child.parentElement;
+  _exportElAsPNG(card,suggestedName,true);
+}
+
+// drawDOEPlateForObj removed — plate layout replaced by viability matrix with mono
+
+function downloadDOEcsv(key){
+  if(!_lastDOEResult)return;
+  const r=_lastDOEResult,d=r.designs[key];if(!d)return;
+  const suggested=`DOE_${_designLabel(key,r).replace(/[^a-zA-Z0-9]+/g,'_')}_${r.drug1}_${r.drug2}_${r.cellLine}_${r.rows}x${r.cols}`;
+  const fname=_askFilename(suggested,'csv');if(!fname)return;
+  let csv='Well,Row,Col,Type,Drug1_Conc_M,Drug2_Conc_M,Drug1_Conc_uM,Drug2_Conc_uM,Predicted_Viability,Std,Bliss_Excess,HSA_Excess,Replicates,Algorithm,Objective\n';
+  for(const w of d.plate){
+    csv+=`${w.label},${r.rowLabels[w.row]},${r.colLabels[w.col]},${w.type},`;
+    csv+=`${w.conc1||0},${w.conc2||0},${(w.conc1||0)*1e6},${(w.conc2||0)*1e6},`;
+    csv+=`${w.viability??''},${w.std??''},${w.bliss??''},${w.hsa??''},${w.replicates||1},${d.algorithm},${d.objective}\n`;
+  }
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=fname;a.click();URL.revokeObjectURL(a.href);
+}
+
+function downloadDOEComparison(){
+  if(!_lastDOEResult||!_lastDOEResult.comparison)return;
+  const r=_lastDOEResult,cmp=r.comparison,keys=r.designKeys;
+  const suggested=`DOE_comparison_${r.drug1}_${r.drug2}_${r.cellLine}`;
+  const fname=_askFilename(suggested,'csv');if(!fname)return;
+  let csv='Metric,'+keys.map(k=>_designLabel(k,r)).join(',')+',Better_Direction\n';
+  for(const mk of cmp.metricNames){
+    csv+=`${cmp.metricLabels[mk]||mk},`;
+    csv+=keys.map(k=>cmp.designs[k][mk]).join(',')+`,${cmp.betterDirection[mk]}\n`;
+  }
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=fname;a.click();URL.revokeObjectURL(a.href);
+}
+
+init();
+</script>
+</body>
+</html>
